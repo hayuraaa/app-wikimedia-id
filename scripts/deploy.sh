@@ -12,7 +12,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-PM2_APP="${PM2_APP:-app-wikimedia-id}"
+PM2_APP="${PM2_APP:-wikimedia}"
 SITE_URL="${SITE_URL:-https://wikimedia.or.id}"
 
 # Ambil REVALIDATE_SECRET dari file env kalau belum di-set
