@@ -9,7 +9,13 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const { path, tag } = body as { path?: string; tag?: string };
+  const { path, tag, all } = body as { path?: string; tag?: string; all?: boolean };
+
+  // Revalidate seluruh halaman — dipakai setelah deploy agar tidak ada HTML dari build lama
+  if (all) {
+    revalidatePath("/", "layout");
+    return Response.json({ revalidated: true, scope: "layout" });
+  }
 
   if (tag) {
     revalidateTag(tag, "max");
