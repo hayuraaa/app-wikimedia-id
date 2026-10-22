@@ -21,17 +21,21 @@ type SearchResult = {
 
 const navItems = [
   { label: "Beranda", href: "/" },
-  { label: "Rubrik", href: "/rubrik" },
   { label: "Program", href: "/program" },
   { label: "Acara", href: "/acara" },
-  { label: "Media", href: "/media" },
-  { label: "Ruang Pers", href: "/ruang-pers" },
+  { label: "Donasi", href: "/donasi" },
+];
+
+const publikasiItems = [
+  { label: "Rubrik", href: "/rubrik" },
+  { label: "Modul/Materi", href: "/media" },
+  { label: "Siaran Pers", href: "/ruang-pers" },
+  { label: "Laporan Tahunan", href: "/laporan-tahunan" },
 ];
 
 const moreItems = [
   { label: "Tentang", href: "/tentang" },
   { label: "Menjadi Anggota", href: "/menjadi-anggota" },
-  { label: "Donasi", href: "/donasi" },
   { label: "Karier", href: "/karier" },
   { label: "FAQ", href: "/faq" },
   { label: "Kontak", href: "/kontak" },
@@ -263,6 +267,10 @@ export default function Header() {
       item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
     )?.label ?? "";
 
+  const isPublikasiActive = publikasiItems.some(
+    (item) => item.href !== "#" && pathname.startsWith(item.href)
+  );
+
   // Scroll shadow
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -399,7 +407,77 @@ export default function Header() {
           }}
           className="hidden-mobile"
         >
-          {navItems.map((item) => (
+          {/* Beranda */}
+          <Link href="/" style={{
+            padding: "8px 14px", fontSize: "14px", fontWeight: "600",
+            letterSpacing: "0.03em", textTransform: "uppercase", textDecoration: "none",
+            color: activeItem === "Beranda" ? "#0C57A8" : "#3a3a3a",
+            borderBottom: activeItem === "Beranda" ? "2px solid #0C57A8" : "2px solid transparent",
+            transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
+          }}
+            onMouseEnter={(e) => { if (activeItem !== "Beranda") e.currentTarget.style.color = "#0C57A8"; }}
+            onMouseLeave={(e) => { if (activeItem !== "Beranda") e.currentTarget.style.color = "#3a3a3a"; }}
+          >
+            Beranda
+          </Link>
+
+          {/* Dropdown Publikasi */}
+          <div className="publikasi-dropdown" style={{ position: "relative" }}>
+            <button className="publikasi-btn" style={{
+              padding: "8px 14px", fontSize: "14px", fontWeight: "600",
+              letterSpacing: "0.03em", textTransform: "uppercase", background: "transparent",
+              border: "none",
+              borderBottom: isPublikasiActive ? "2px solid #0C57A8" : "2px solid transparent",
+              color: isPublikasiActive ? "#0C57A8" : "#3a3a3a",
+              cursor: "pointer", transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
+              display: "flex", alignItems: "center", gap: "5px",
+            }}>
+              Publikasi
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div className="publikasi-menu" style={{
+              position: "absolute", top: "100%", left: 0, paddingTop: "8px",
+              zIndex: 100, opacity: 0, pointerEvents: "none",
+              transform: "translateY(-6px)", transition: "all 0.2s ease",
+            }}>
+              <div style={{
+                backgroundColor: "#fff", border: "1px solid #e5e2dd",
+                borderRadius: "4px", boxShadow: "0 8px 24px rgba(0,0,0,0.10)",
+                minWidth: "180px", overflow: "hidden",
+              }}>
+                <div style={{ height: "3px", background: "linear-gradient(90deg, #0C57A8, #1e4d7b)" }} />
+                {publikasiItems.map((item, idx) => {
+                  const isActive = item.href !== "#" && pathname.startsWith(item.href);
+                  const isDisabled = item.href === "#";
+                  return (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={isDisabled ? (e) => e.preventDefault() : undefined}
+                      style={{
+                        display: "block", padding: "10px 16px", fontSize: "14px", fontWeight: "500",
+                        color: isActive ? "#0C57A8" : isDisabled ? "#b0aeab" : "#3a3a3a",
+                        textDecoration: "none", fontFamily: "var(--font-montserrat)",
+                        borderBottom: idx < publikasiItems.length - 1 ? "1px solid #f5f4f2" : "none",
+                        transition: "all 0.15s",
+                        cursor: isDisabled ? "default" : "pointer",
+                      }}
+                      onMouseEnter={(e) => { if (!isDisabled) { e.currentTarget.style.backgroundColor = "#faf9f7"; e.currentTarget.style.color = "#0C57A8"; e.currentTarget.style.paddingLeft = "20px"; } }}
+                      onMouseLeave={(e) => { if (!isDisabled) { e.currentTarget.style.backgroundColor = "transparent"; e.currentTarget.style.color = isActive ? "#0C57A8" : "#3a3a3a"; e.currentTarget.style.paddingLeft = "16px"; } }}
+                    >
+                      {item.label}
+                      {isDisabled && (
+                        <span style={{ fontSize: "9px", marginLeft: "6px", color: "#c5c3bf", fontWeight: "600", letterSpacing: "0.05em", textTransform: "uppercase" }}>Segera</span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Nav items lainnya (kecuali Beranda) */}
+          {navItems.filter(i => i.label !== "Beranda").map((item) => (
             <Link key={item.label} href={item.href} style={{
               padding: "8px 14px", fontSize: "14px", fontWeight: "600",
               letterSpacing: "0.03em", textTransform: "uppercase", textDecoration: "none",
@@ -455,7 +533,7 @@ export default function Header() {
           </div>
         </nav>
 
-        {/* Right side: search + hamburger */}
+        {/* Right side: donate + search + hamburger */}
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
 
           {/* ── Search area ── */}
@@ -591,6 +669,37 @@ export default function Header() {
               {item.label}
             </Link>
           ))}
+
+          {/* Publikasi section */}
+          <div style={{ padding: "10px 24px 4px", fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase", color: "#b0aeab", fontFamily: "var(--font-montserrat)" }}>
+            Publikasi
+          </div>
+          {publikasiItems.map((item) => {
+            const isActive = item.href !== "#" && pathname.startsWith(item.href);
+            const isDisabled = item.href === "#";
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                onClick={isDisabled ? (e) => e.preventDefault() : () => setMenuOpen(false)}
+                style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  padding: "10px 24px 10px 32px", fontSize: "14px", fontWeight: "500",
+                  textDecoration: "none",
+                  color: isActive ? "#0C57A8" : isDisabled ? "#c5c3bf" : "#5c5a57",
+                  borderLeft: isActive ? "3px solid #0C57A8" : "3px solid transparent",
+                  transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
+                  cursor: isDisabled ? "default" : "pointer",
+                }}
+              >
+                {item.label}
+                {isDisabled && (
+                  <span style={{ fontSize: "9px", color: "#c5c3bf", fontWeight: "600", letterSpacing: "0.05em", textTransform: "uppercase" }}>Segera</span>
+                )}
+              </Link>
+            );
+          })}
+
           <div style={{ margin: "8px 24px", borderTop: "1px solid #f0eeec" }} />
           {moreItems.map((item) => (
             <Link key={item.label} href={item.href} onClick={() => setMenuOpen(false)} style={{
@@ -620,6 +729,14 @@ export default function Header() {
           transform: translateY(0) !important;
         }
         .more-dropdown:hover .more-btn {
+          color: #0C57A8 !important;
+        }
+        .publikasi-dropdown:hover .publikasi-menu {
+          opacity: 1 !important;
+          pointer-events: auto !important;
+          transform: translateY(0) !important;
+        }
+        .publikasi-dropdown:hover .publikasi-btn {
           color: #0C57A8 !important;
         }
         @keyframes searchDropIn {

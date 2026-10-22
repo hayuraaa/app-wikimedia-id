@@ -36,6 +36,7 @@ const KATEGORI_LABELS: Record<string, string> = {
   situs_kebudayaan: "Kebudayaan",
   situs_pendidikan: "Pendidikan",
   situs_komunitas: "Komunitas",
+  laporan_tahunan: "Laporan Tahunan",
 };
 
 const DASHBOARD_BASE = "https://dashboard.wikimedia.or.id";
@@ -135,7 +136,7 @@ function MediaThumbnail({ item }: { item: MediaItem }) {
 
 // ─── Card ─────────────────────────────────────────────────────────────────────
 
-function MediaCard({ item }: { item: MediaItem }) {
+function MediaCard({ item, hideKategori }: { item: MediaItem; hideKategori?: string }) {
   const handleOpen = () => {
     fetch(`${BASE}/media/${item.slug}`).catch(() => {});
     window.open(item.url_media, "_blank", "noopener,noreferrer");
@@ -161,7 +162,7 @@ function MediaCard({ item }: { item: MediaItem }) {
       {/* Content */}
       <div style={{ padding: "14px 16px", flex: 1, display: "flex", flexDirection: "column", gap: "8px" }}>
         <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "4px" }}>
-          {item.kategori.slice(0, 2).map((k) => (
+          {item.kategori.filter((k) => k !== hideKategori).slice(0, 2).map((k) => (
             <span key={k} style={{ fontSize: "10px", fontWeight: "600", color: "#5c5a57", backgroundColor: "#f0eeec", padding: "2px 7px", borderRadius: "2px", fontFamily: "var(--font-montserrat)" }}>
               {KATEGORI_LABELS[k] ?? k}
             </span>
@@ -254,12 +255,6 @@ function Pagination({ meta, onPageChange }: { meta: Meta; onPageChange: (p: numb
 
 // ─── Filter Bar ───────────────────────────────────────────────────────────────
 
-const JENIS_FILTER = [
-  { value: "", label: "Semua" },
-  { value: "wikimedia_commons", label: "PDF / Materi" },
-  { value: "youtube", label: "YouTube" },
-];
-
 const KATEGORI_FILTER = [
   { value: "", label: "Semua Kategori" },
   { value: "situs_utama", label: "Utama" },
@@ -269,15 +264,31 @@ const KATEGORI_FILTER = [
   { value: "situs_komunitas", label: "Komunitas" },
 ];
 
+// "Semua Kategori" di /media hanya mencakup kategori situs (tanpa laporan tahunan)
+const SEMUA_KATEGORI_SITUS = KATEGORI_FILTER.filter((f) => f.value).map((f) => f.value).join(",");
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function MediaPage() {
+type MediaClientProps = {
+  // Jika diisi, halaman hanya menampilkan satu kategori dan tab kategori disembunyikan
+  kategori?: string;
+  title?: string;
+  breadcrumb?: string;
+  itemLabel?: string;
+};
+
+export default function MediaPage({
+  kategori: fixedKategori,
+  title = "Modul & Materi",
+  breadcrumb = "Media",
+  itemLabel = "materi",
+}: MediaClientProps = {}) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [jenisFilter, setJenisFilter] = useState("");
-  const [kategoriFilter, setKategoriFilter] = useState("");
+  const [kategoriFilter, setKategoriFilter] = useState(fixedKategori ?? "");
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -288,6 +299,7 @@ export default function MediaPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
     try {
       let url = "";
+      if (!kategori) kategori = SEMUA_KATEGORI_SITUS;
       if (search) {
         url = `${BASE}/media/search/query?q=${encodeURIComponent(search)}&per_page=${PER_PAGE}&page=${page}`;
         if (jenis) url += `&jenis_media=${jenis}`;
@@ -347,17 +359,17 @@ export default function MediaPage() {
               Beranda
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Media</span>
+            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{breadcrumb}</span>
           </div>
 
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap" as const, gap: "20px" }}>
             <div>
               <h1 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "6px 0 0", lineHeight: "1.2" }}>
-                Modul & Materi
+                {title}
               </h1>
               {meta && (
                 <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", margin: "6px 0 0" }}>
-                  {meta.total.toLocaleString("id-ID")} materi tersedia
+                  {meta.total.toLocaleString("id-ID")} {itemLabel} tersedia
                 </p>
               )}
             </div>
@@ -365,7 +377,7 @@ export default function MediaPage() {
             {/* Search */}
             <div style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)" }}>
               <input
-                type="text" placeholder="Cari materi..."
+                type="text" placeholder={`Cari ${itemLabel}...`}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -383,20 +395,11 @@ export default function MediaPage() {
       </section>
 
       {/* ── FILTER BAR ───────────────────────────────────────────────────── */}
+      {(!fixedKategori || searchQuery) && (
       <div style={{ backgroundColor: "#fff", borderBottom: "1px solid #e5e2dd", padding: "0 24px", position: "sticky", top: 0, zIndex: 10 }}>
         <div style={{ maxWidth: "1280px", margin: "0 auto", display: "flex", alignItems: "center", gap: "0", overflowX: "auto" as const }}>
-          {/* Jenis filter */}
-          <div style={{ display: "flex", borderRight: "1px solid #e5e2dd", flexShrink: 0 }}>
-            {JENIS_FILTER.map((f) => (
-              <button key={f.value}
-                onClick={() => { setJenisFilter(f.value); setCurrentPage(1); }}
-                style={{ padding: "14px 18px", fontSize: "12px", fontWeight: jenisFilter === f.value ? "700" : "500", color: jenisFilter === f.value ? "#0C57A8" : "#5c5a57", background: "none", border: "none", cursor: "pointer", fontFamily: "var(--font-montserrat)", borderBottom: jenisFilter === f.value ? "2px solid #0C57A8" : "2px solid transparent", transition: "all 0.15s", whiteSpace: "nowrap" as const }}>
-                {f.label}
-              </button>
-            ))}
-          </div>
-
           {/* Kategori filter */}
+          {!fixedKategori && (
           <div style={{ display: "flex", flexShrink: 0 }}>
             {KATEGORI_FILTER.map((f) => (
               <button key={f.value}
@@ -406,6 +409,7 @@ export default function MediaPage() {
               </button>
             ))}
           </div>
+          )}
 
           {/* Clear search chip */}
           {searchQuery && (
@@ -420,6 +424,7 @@ export default function MediaPage() {
           )}
         </div>
       </div>
+      )}
 
       {/* ── CONTENT ──────────────────────────────────────────────────────── */}
       <section style={{ backgroundColor: "#f8f7f5", padding: "36px 24px 60px", minHeight: "60vh", position: "relative" }}>
@@ -431,10 +436,10 @@ export default function MediaPage() {
             <div>
               <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Koleksi</span>
               <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "2px", marginBottom: 0 }}>
-                {searchQuery ? `Hasil: "${searchQuery}"` : jenisFilter === "youtube" ? "Video YouTube" : jenisFilter === "wikimedia_commons" ? "PDF & Materi" : "Semua Materi"}
+                {searchQuery ? `Hasil: "${searchQuery}"` : jenisFilter === "youtube" ? "Video YouTube" : jenisFilter === "wikimedia_commons" ? "PDF & Materi" : fixedKategori ? title : "Semua Materi"}
               </h2>
             </div>
-            {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{meta.total.toLocaleString("id-ID")} materi</span>}
+            {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{meta.total.toLocaleString("id-ID")} {itemLabel}</span>}
           </div>
 
           {loading ? (
@@ -444,16 +449,18 @@ export default function MediaPage() {
           ) : items.length === 0 ? (
             <div style={{ padding: "60px 24px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
               <span style={{ fontSize: "40px", opacity: 0.2 }}>🔍</span>
-              <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>Tidak ada materi ditemukan.</p>
-              <button onClick={() => { setJenisFilter(""); setKategoriFilter(""); handleClearSearch(); }}
+              <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>Tidak ada {itemLabel} ditemukan.</p>
+              {(!fixedKategori || searchQuery) && (
+              <button onClick={() => { setJenisFilter(""); setKategoriFilter(fixedKategori ?? ""); handleClearSearch(); }}
                 style={{ marginTop: "16px", padding: "8px 20px", backgroundColor: "#0C57A8", color: "#fff", border: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
                 Reset Filter
               </button>
+              )}
             </div>
           ) : (
             <>
               <div className="media-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px" }}>
-                {items.map((item) => <MediaCard key={item.id} item={item} />)}
+                {items.map((item) => <MediaCard key={item.id} item={item} hideKategori={fixedKategori} />)}
               </div>
               {meta && meta.last_page > 1 && (
                 <Pagination meta={meta} onPageChange={(p) => setCurrentPage(p)} />
