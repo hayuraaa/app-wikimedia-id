@@ -60,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/ruang-pers`, changeFrequency: "weekly", priority: 0.5 },
     { url: `${BASE}/menjadi-anggota`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/menjadi-sukarelawan`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE}/wikidata-14`, changeFrequency: "weekly", priority: 0.7 },
   ];
 
   const articles = await getAllArticleSlugs();

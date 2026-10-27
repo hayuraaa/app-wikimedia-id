@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Analytics from "@/components/Analytics";
 import ChatWidget from "@/components/ChatWidget";
+import SiteChrome from "@/components/SiteChrome";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -46,9 +47,9 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <Analytics />
-        <Header />
+        <SiteChrome><Header /></SiteChrome>
         <main className="min-h-screen">{children}</main>
-        <Footer />
+        <SiteChrome><Footer /></SiteChrome>
         <ChatWidget />
       </body>
     </html>
