@@ -550,7 +550,7 @@ export default function Wikidata14Client({ stats, wishes }: { stats: WikidataSta
       <section className="wd14-sec" style={{ backgroundColor: NAVY }}>
         <div className="wd14-wrap">
           <SectionLabel no="03">Perjalanan</SectionLabel>
-          <h2 className="wd14-h2 wd14-reveal">Dari ide di Berlin menjadi basis pengetahuan dunia.</h2>
+          <h2 className="wd14-h2 wd14-reveal">Empat belas tahun, satu fakta demi satu fakta.</h2>
           <div className="wd14-reveal">
             <Timeline />
           </div>
