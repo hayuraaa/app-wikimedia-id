@@ -33,7 +33,7 @@ export default function ArticleLocked({ article, authorName }: { article: Writer
           title: article.title,
           content: article.content ?? "",
           featuredImage: article.featured_image,
-          authorName: article.authors[0]?.name ?? authorName,
+          authorNames: [authorName, ...(article.co_authors ?? []).map((a) => a.name)],
           categories: article.categories,
           keywords: article.keywords,
           publishedAt: article.published_at,

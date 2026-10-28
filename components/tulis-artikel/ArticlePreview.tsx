@@ -7,7 +7,8 @@ export type PreviewData = {
   title: string;
   content: string;
   featuredImage: string | null;
-  authorName: string;
+  /** Berurutan, penulis utama lebih dulu */
+  authorNames: string[];
   categories: string[];
   keywords: string[];
   publishedAt?: string | null;
@@ -26,7 +27,7 @@ export default function ArticlePreview({ data }: { data: PreviewData }) {
     featured_image: data.featuredImage,
     published_at: data.publishedAt ?? new Date().toISOString(),
     views: 0,
-    authors: [{ id: 0, name: data.authorName, slug: "" }],
+    authors: data.authorNames.map((name, i) => ({ id: -i, name, slug: "" })),
     categories: data.categories,
     keywords: data.keywords,
   };

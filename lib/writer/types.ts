@@ -10,6 +10,18 @@ export type WriterUser = {
 
 export type ArticleStatus = "draft" | "pending" | "published" | "rejected";
 
+/** Penulis lain: author yang sudah ada (id), atau usulan username Wiki yang belum menjadi author */
+export type CoAuthor = {
+  id: number | null;
+  name: string;
+  slug: string | null;
+  wiki_username: string | null;
+  proposed: boolean;
+};
+
+/** Termasuk penulis utama (sama dengan CoAuthorService::MAX_AUTHORS di dashboard) */
+export const MAX_AUTHORS = 5;
+
 export type WriterArticle = {
   id: number;
   title: string;
@@ -23,6 +35,8 @@ export type WriterArticle = {
   created_at: string;
   updated_at: string;
   authors: { id: number; name: string; slug: string }[];
+  /** Selain penulis yang login, berurutan */
+  co_authors: CoAuthor[];
   categories: string[];
   keywords: string[];
 };

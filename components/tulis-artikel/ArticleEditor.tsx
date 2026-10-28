@@ -15,9 +15,11 @@ import { Superscript } from "@tiptap/extension-superscript";
 import { Subscript } from "@tiptap/extension-subscript";
 import { Figure } from "./FigureExtension";
 import { ARTICLE_CONTENT_CSS } from "@/components/rubrik/articleContentStyles";
-import type { WriterArticle } from "@/lib/writer/types";
+import type { CoAuthor, WriterArticle } from "@/lib/writer/types";
+import { MAX_AUTHORS } from "@/lib/writer/types";
 import { compressImage, formatBytes } from "@/lib/writer/compressImage";
 import EditorToolbar from "./EditorToolbar";
+import CoAuthorPicker from "./CoAuthorPicker";
 import ArticlePreview, { type PreviewData } from "./ArticlePreview";
 import { COLOR, alertStyle, blurStyle, buttonStyle, cardStyle, focusStyle, inputStyle, labelStyle } from "./styles";
 
@@ -26,7 +28,7 @@ export type CategoryOption = { value: string; label: string };
 const MAX_CATEGORIES = 3;
 const MAX_KEYWORDS = 10;
 
-type FieldErrors = Partial<Record<"title" | "content" | "categories" | "keywords" | "featured_image", string>>;
+type FieldErrors = Partial<Record<"title" | "content" | "categories" | "keywords" | "featured_image" | "co_authors", string>>;
 
 // Ambil pesan pertama per field dari respons validasi Laravel (mis. "categories.0" → categories)
 function toFieldErrors(errors: Record<string, string[]> | undefined): FieldErrors {
@@ -86,6 +88,7 @@ export default function ArticleEditor({ article, categories, authorName }: { art
   const [selectedCategories, setSelectedCategories] = useState<string[]>(article?.categories ?? []);
   const [keywords, setKeywords] = useState<string[]>(article?.keywords ?? []);
   const [keywordInput, setKeywordInput] = useState("");
+  const [coAuthors, setCoAuthors] = useState<CoAuthor[]>(article?.co_authors ?? []);
 
   // Gambar utama: URL tersimpan, file baru yang belum diunggah, atau dihapus
   const [savedImage, setSavedImage] = useState<string | null>(article?.featured_image ?? null);
@@ -154,7 +157,7 @@ export default function ArticleEditor({ article, categories, authorName }: { art
       title,
       content: cleanContent(editor.getHTML()),
       featuredImage,
-      authorName,
+      authorNames: [authorName, ...coAuthors.map((a) => a.name)],
       categories: selectedCategories,
       keywords,
       publishedAt: article?.published_at,
@@ -231,7 +234,9 @@ export default function ArticleEditor({ article, categories, authorName }: { art
     const status = intent === "pending" ? "pending" : isNew || article?.status === "draft" ? "draft" : null;
     // Buang paragraf kosong di akhir & caption kosong agar tidak ikut tersimpan
     const content = cleanContent(editor.getHTML());
-    const fields = { title: title.trim(), content, categories: selectedCategories, keywords };
+    // Author yang ada dikirim id-nya, usulan dikirim username Wiki-nya
+    const coAuthorPayload = coAuthors.map((a) => (a.id !== null ? { id: a.id } : { wiki_username: a.wiki_username }));
+    const fields = { title: title.trim(), content, categories: selectedCategories, keywords, co_authors: coAuthorPayload };
 
     let res: Response | null = null;
     try {
@@ -243,6 +248,8 @@ export default function ArticleEditor({ article, categories, authorName }: { art
         body.append("content", fields.content);
         fields.categories.forEach((c) => body.append("categories[]", c));
         fields.keywords.forEach((k) => body.append("keywords[]", k));
+        // Teks JSON: daftar kosong tetap terkirim (FormData tidak bisa mengirim array kosong)
+        body.append("co_authors", JSON.stringify(fields.co_authors));
         if (status) body.append("status", status);
         if (imageFile) body.append("featured_image", imageFile);
         else if (removeImage && !isNew) body.append("remove_featured_image", "1");
@@ -288,6 +295,8 @@ export default function ArticleEditor({ article, categories, authorName }: { art
     }
 
     setSavedImage(saved.featured_image);
+    // Ejaan resmi dari server (mis. usulan yang ternyata sudah menjadi author)
+    setCoAuthors(saved.co_authors ?? []);
     setImageFile(null);
     setRemoveImage(false);
     setSaving(null);
@@ -382,6 +391,11 @@ export default function ArticleEditor({ article, categories, authorName }: { art
           </p>
           <FieldError message={errors.featured_image} />
           <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden onChange={(e) => pickFeaturedImage(e.target.files?.[0])} />
+        </div>
+
+        <div className="writer-card" style={{ ...cardStyle, padding: "20px" }}>
+          <CoAuthorPicker authorName={authorName} value={coAuthors} max={MAX_AUTHORS - 1} error={errors.co_authors}
+            onChange={(next) => { setCoAuthors(next); setErrors((e) => ({ ...e, co_authors: undefined })); touch(); }} />
         </div>
 
         <div className="writer-card" style={{ ...cardStyle, padding: "20px" }}>

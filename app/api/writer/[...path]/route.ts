@@ -8,6 +8,8 @@ import { isSameOrigin } from "@/lib/writer/origin";
 const ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^me$/, methods: ["GET"] },
   { pattern: /^my\/categories$/, methods: ["GET"] },
+  { pattern: /^my\/authors$/, methods: ["GET"] },
+  { pattern: /^my\/wiki-users$/, methods: ["GET"] },
   { pattern: /^my\/uploads\/image$/, methods: ["POST"] },
   { pattern: /^my\/articles$/, methods: ["GET", "POST"] },
   { pattern: /^my\/articles\/[a-z0-9-]+$/, methods: ["GET", "PUT", "POST", "DELETE"] },
