@@ -7,7 +7,6 @@ import { isSameOrigin } from "@/lib/writer/origin";
 // Hanya path & method di bawah ini yang diteruskan.
 const ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^me$/, methods: ["GET"] },
-  { pattern: /^me\/profile$/, methods: ["PUT"] },
   { pattern: /^my\/categories$/, methods: ["GET"] },
   { pattern: /^my\/uploads\/image$/, methods: ["POST"] },
   { pattern: /^my\/articles$/, methods: ["GET", "POST"] },

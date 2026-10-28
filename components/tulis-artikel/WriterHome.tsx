@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ArticleStatus, Paginated, WriterArticle, WriterUser } from "@/lib/writer/types";
 import { EDITABLE_STATUSES, STATUS_LABEL } from "@/lib/writer/types";
 import {
-  COLOR, alertStyle, blurStyle, buttonStyle, cardStyle, focusStyle, inputStyle, labelStyle, sectionStyle,
+  COLOR, alertStyle, buttonStyle, cardStyle, sectionStyle,
 } from "./styles";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -55,80 +55,11 @@ function LoginCard({ error }: { error: string | null }) {
       </a>
 
       <ol style={{ listStyle: "decimal", textAlign: "left", margin: "28px 0 0", padding: "20px 20px 4px 40px", backgroundColor: "#f8f7f5", borderRadius: "6px", fontSize: "13px", color: COLOR.muted, fontFamily: "var(--font-source-serif)", lineHeight: 1.7 }}>
-        <li style={{ marginBottom: "10px" }}>Masuk dan beri izin di halaman Meta-Wiki.</li>
+        <li style={{ marginBottom: "10px" }}>Masuk dan beri izin di halaman Meta-Wiki. Nama pengguna Wikimedia Anda akan tampil sebagai nama penulis.</li>
         <li style={{ marginBottom: "10px" }}>Tulis artikel, lihat pratinjaunya, lalu simpan sebagai draft atau ajukan untuk ditinjau.</li>
         <li style={{ marginBottom: "10px" }}>Tim Wikimedia Indonesia meninjau artikel Anda. Hasilnya dikirim ke email Anda.</li>
       </ol>
     </div>
-  );
-}
-
-// ─── Akun baru: isi nama penulis ──────────────────────────────────────────────
-
-function NameForm({ writer }: { writer: WriterUser }) {
-  const router = useRouter();
-  // Akun yang tertaut ke penulis tamu: isi awal dengan nama yang ada, tinggal diperiksa
-  const existingName = writer.author?.name ?? "";
-  const [name, setName] = useState(existingName);
-  const looksLikeUsername = !!writer.wiki_username && name.trim().toLowerCase() === writer.wiki_username.toLowerCase();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/writer/me/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      const json = await res.json().catch(() => null);
-      if (res.ok) {
-        router.refresh();
-        return;
-      }
-      if (res.status === 401) router.refresh();
-      setError(json?.errors?.name?.[0] ?? json?.message ?? "Gagal menyimpan nama. Silakan coba lagi.");
-    } catch {
-      setError("Gagal menyimpan nama. Periksa koneksi internet Anda.");
-    }
-    setSaving(false);
-  };
-
-  return (
-    <form onSubmit={submit} className="writer-card" style={{ ...cardStyle, maxWidth: "560px", margin: "0 auto" }}>
-      <span style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: COLOR.primary, fontFamily: "var(--font-montserrat)" }}>
-        ◆ Selamat datang{writer.wiki_username ? `, ${writer.wiki_username}` : ""}
-      </span>
-      <h2 style={{ fontSize: "20px", fontWeight: 700, color: COLOR.text, fontFamily: "var(--font-montserrat)", margin: "8px 0 8px" }}>
-        {existingName ? "Konfirmasi nama lengkap Anda" : "Satu langkah lagi"}
-      </h2>
-      <p style={{ fontSize: "14px", color: COLOR.muted, fontFamily: "var(--font-source-serif)", lineHeight: 1.7, margin: "0 0 22px" }}>
-        {existingName
-          ? "Kami menemukan data penulis dengan email Anda. Periksa nama di bawah ini dan perbaiki bila perlu. "
-          : "Tuliskan nama lengkap yang akan ditampilkan sebagai penulis pada artikel Anda. "}
-        Gunakan nama lengkap, <strong>bukan username Wikimedia</strong>. Nama ini hanya dapat diisi sekali;
-        untuk mengubahnya kemudian, hubungi tim Wikimedia Indonesia.
-      </p>
-
-      <label htmlFor="writer-name" style={labelStyle}>Nama penulis <span style={{ color: "#c0392b" }}>*</span></label>
-      <input id="writer-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Contoh: Siti Nurhaliza"
-        required minLength={3} maxLength={100} autoComplete="name" style={inputStyle}
-        onFocus={(e) => Object.assign(e.target.style, focusStyle)} onBlur={(e) => Object.assign(e.target.style, blurStyle)} />
-
-      {looksLikeUsername && !error && (
-        <div style={{ ...alertStyle("info"), marginTop: "14px" }}>
-          Nama ini sama dengan username Wikimedia Anda. Pastikan ini memang nama lengkap Anda.
-        </div>
-      )}
-      {error && <div style={{ ...alertStyle("error"), marginTop: "14px" }}>{error}</div>}
-
-      <button type="submit" disabled={saving || name.trim().length < 3} style={{ ...buttonStyle("primary", saving || name.trim().length < 3), marginTop: "20px" }}>
-        {saving && <Spinner />} Simpan &amp; lanjutkan
-      </button>
-    </form>
   );
 }
 
@@ -351,8 +282,6 @@ export default function WriterHome({ writer, loginError, submitted }: { writer: 
       <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
         {!writer ? (
           <LoginCard error={loginError} />
-        ) : writer.needs_name ? (
-          <NameForm writer={writer} />
         ) : (
           <>
             <AccountBar writer={writer} />
