@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import Analytics from "@/components/Analytics";
 import ChatWidget from "@/components/ChatWidget";
 import SiteChrome from "@/components/SiteChrome";
+import Wikidata14Banner from "@/components/Wikidata14Banner";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -48,6 +49,7 @@ export default function RootLayout({
       >
         <Analytics />
         <SiteChrome><Header /></SiteChrome>
+        <Wikidata14Banner />
         <main className="min-h-screen">{children}</main>
         <SiteChrome><Footer /></SiteChrome>
         <ChatWidget />
