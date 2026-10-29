@@ -574,8 +574,8 @@ export default function Wikidata14Client({ stats, wishes }: { stats: WikidataSta
           <h2>Selamat ulang tahun, Wikidata.</h2>
           <p>Pengetahuan tumbuh karena ada yang mau berbagi. Mulai suntingan pertamamu hari ini, lalu ajak teman ikut merayakan.</p>
           <div className="wd14-actions" style={{ justifyContent: "center" }}>
-            <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer" className="wd14-btn wd14-btn-primary">Mulai menyunting ↗</a>
-            <a href="https://www.wikidata.org/wiki/Wikidata:Introduction/id" target="_blank" rel="noopener noreferrer" className="wd14-btn wd14-btn-ghost">Pelajari dasar-dasarnya ↗</a>
+            <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer" className="wd14-btn wd14-btn-ghost">Mulai menyunting ↗</a>
+            <a href="https://www.wikidata.org/wiki/Wikidata:Fourteenth_Birthday" target="_blank" rel="noopener noreferrer" className="wd14-btn wd14-btn-primary">Lihat halaman perayaan ↗</a>
           </div>
           <SharePanel />
         </div>
