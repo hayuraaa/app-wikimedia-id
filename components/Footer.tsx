@@ -176,6 +176,20 @@ export default function Footer() {
                 </a>
               ))}
             </div>
+
+            <p
+              style={{
+                fontSize: "11px",
+                color: "rgba(255,255,255,0.45)",
+                lineHeight: "1.6",
+                fontFamily: "var(--font-montserrat)",
+                margin: "12px 0 0",
+                maxWidth: "260px",
+              }}
+            >
+              Media sosial selain yang tercantum di atas tidak dikelola oleh
+              Wikimedia Indonesia.
+            </p>
           </div>
 
           {/* Nav columns */}
