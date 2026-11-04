@@ -1,11 +1,40 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/lib/useLocale";
+
+// Teks antarmuka per bahasa
+const TEXT = {
+  id: {
+    title: "Jadilah Bagian dari Gerakan Pengetahuan Bebas",
+    desc: "Daftarkan surel anda untuk mendapatkan kabar terbaru tentang program, acara, dan perkembangan Wikimedia Indonesia langsung di kotak masukmu.",
+    placeholder: "Masukkan alamat surel anda",
+    submitting: "Mendaftarkan...",
+    submit: "Bergabung",
+    ok: "Surel berhasil didaftarkan!",
+    fail: "Gagal mendaftarkan surel.",
+    error: "Terjadi kesalahan. Coba lagi.",
+    noSpam: "Kami tidak akan mengirim spam. Anda dapat berhenti berlangganan kapan saja.",
+  },
+  en: {
+    title: "Be Part of the Free Knowledge Movement",
+    desc: "Sign up with your email to get the latest news about Wikimedia Indonesia's programs, events, and developments straight to your inbox.",
+    placeholder: "Enter your email address",
+    submitting: "Signing up...",
+    submit: "Join",
+    ok: "Your email has been registered!",
+    fail: "Failed to register your email.",
+    error: "Something went wrong. Please try again.",
+    noSpam: "We won't send spam. You can unsubscribe at any time.",
+  },
+};
 
 export default function NewsletterSection() {
   const [email, setEmail] = useState("");
   const [submitStatus, setSubmitStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [submitMessage, setSubmitMessage] = useState("");
+  const { locale } = useLocale();
+  const t = TEXT[locale];
 
   const handleSubscribe = async () => {
     if (!email.trim()) return;
@@ -19,15 +48,15 @@ export default function NewsletterSection() {
       const json = await res.json();
       if (json.success) {
         setSubmitStatus("success");
-        setSubmitMessage(json.message ?? "Surel berhasil didaftarkan!");
+        setSubmitMessage(locale === "en" ? t.ok : json.message ?? t.ok);
         setEmail("");
       } else {
         setSubmitStatus("error");
-        setSubmitMessage(json.message ?? "Gagal mendaftarkan surel.");
+        setSubmitMessage(locale === "en" ? t.fail : json.message ?? t.fail);
       }
     } catch {
       setSubmitStatus("error");
-      setSubmitMessage("Terjadi kesalahan. Coba lagi.");
+      setSubmitMessage(t.error);
     }
   };
 
@@ -38,10 +67,10 @@ export default function NewsletterSection() {
 
       <div className="reveal" style={{ maxWidth: "700px", margin: "0 auto", textAlign: "center", position: "relative", zIndex: 1 }}>
         <h2 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#0d1117", fontFamily: "var(--font-montserrat)", margin: "12px 0 16px", lineHeight: "1.2" }}>
-          Jadilah Bagian dari Gerakan Pengetahuan Bebas
+          {t.title}
         </h2>
         <p style={{ fontSize: "15px", color: "rgba(0,0,0,0.55)", lineHeight: "1.8", marginBottom: "40px", fontFamily: "var(--font-source-serif)" }}>
-          Daftarkan surel anda untuk mendapatkan kabar terbaru tentang program, acara, dan perkembangan Wikimedia Indonesia langsung di kotak masukmu.
+          {t.desc}
         </p>
 
         {submitStatus === "success" ? (
@@ -74,7 +103,7 @@ export default function NewsletterSection() {
             }}>
               <input
                 type="email"
-                placeholder="Masukkan alamat surel anda"
+                placeholder={t.placeholder}
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setSubmitStatus("idle"); }}
                 onKeyDown={(e) => e.key === "Enter" && handleSubscribe()}
@@ -108,11 +137,11 @@ export default function NewsletterSection() {
                       style={{ animation: "spin 1s linear infinite" }}>
                       <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                     </svg>
-                    Mendaftarkan...
+                    {t.submitting}
                   </>
                 ) : (
                   <>
-                    Bergabung
+                    {t.submit}
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <path d="M5 12h14M12 5l7 7-7 7" />
                     </svg>
@@ -129,7 +158,7 @@ export default function NewsletterSection() {
         )}
 
         <p style={{ fontSize: "14px", color: "rgba(0,0,0,0.4)", marginTop: "16px", fontFamily: "var(--font-source-serif)" }}>
-          Kami tidak akan mengirim spam. Anda dapat berhenti berlangganan kapan saja.
+          {t.noSpam}
         </p>
       </div>
 

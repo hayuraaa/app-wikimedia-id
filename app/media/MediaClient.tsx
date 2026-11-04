@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,19 +32,65 @@ type Meta = {
 
 const BASE = "https://dashboard.wikimedia.or.id/api/v1";
 
-const KATEGORI_LABELS: Record<string, string> = {
-  situs_utama: "Utama",
-  situs_datatek: "Data, Sains dan Teknologi",
-  situs_kebudayaan: "Kebudayaan",
-  situs_pendidikan: "Pendidikan",
-  situs_komunitas: "Komunitas",
-  laporan_tahunan: "Laporan Tahunan",
+// Teks antarmuka per bahasa (judul & keterangan materi dari API tidak diterjemahkan).
+// `media` untuk /media, `report` untuk /laporan-tahunan.
+const TEXT = {
+  id: {
+    kategori: {
+      situs_utama: "Utama",
+      situs_datatek: "Data, Sains dan Teknologi",
+      situs_kebudayaan: "Kebudayaan",
+      situs_pendidikan: "Pendidikan",
+      situs_komunitas: "Komunitas",
+      laporan_tahunan: "Laporan Tahunan",
+    } as Record<string, string>,
+    allCategories: "Semua Kategori",
+    open: "Buka",
+    home: "Beranda",
+    media: { title: "Modul & Materi", breadcrumb: "Media", item: "materi" },
+    report: { title: "Laporan Tahunan", breadcrumb: "Laporan Tahunan", item: "laporan" },
+    available: (n: string, item: string) => `${n} ${item} tersedia`,
+    search: (item: string) => `Cari ${item}...`,
+    collection: "◆ Koleksi",
+    results: (q: string) => `Hasil: "${q}"`,
+    youtube: "Video YouTube",
+    pdf: "PDF & Materi",
+    all: "Semua Materi",
+    count: (n: string, item: string) => `${n} ${item}`,
+    empty: (item: string) => `Tidak ada ${item} ditemukan.`,
+    reset: "Reset Filter",
+  },
+  en: {
+    kategori: {
+      situs_utama: "Main",
+      situs_datatek: "Data, Science and Technology",
+      situs_kebudayaan: "Culture",
+      situs_pendidikan: "Education",
+      situs_komunitas: "Community",
+      laporan_tahunan: "Annual Reports",
+    } as Record<string, string>,
+    allCategories: "All Categories",
+    open: "Open",
+    home: "Home",
+    media: { title: "Modules & Materials", breadcrumb: "Materials", item: "materials" },
+    report: { title: "Annual Reports", breadcrumb: "Annual Reports", item: "reports" },
+    available: (n: string, item: string) => `${n} ${item} available`,
+    search: (item: string) => `Search ${item}...`,
+    collection: "◆ Collection",
+    results: (q: string) => `Results: "${q}"`,
+    youtube: "YouTube Videos",
+    pdf: "PDFs & Materials",
+    all: "All Materials",
+    count: (n: string, item: string) => `${n} ${item}`,
+    empty: (item: string) => `No ${item} found.`,
+    reset: "Reset Filter",
+  },
 };
 
 const DASHBOARD_BASE = "https://dashboard.wikimedia.or.id";
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("id-ID", {
+function formatDate(dateStr: string, locale: Locale) {
+  return new Date(dateStr).toLocaleDateString(dateLocale(locale), {
     day: "numeric", month: "short", year: "numeric",
   });
 }
@@ -137,6 +185,8 @@ function MediaThumbnail({ item }: { item: MediaItem }) {
 // ─── Card ─────────────────────────────────────────────────────────────────────
 
 function MediaCard({ item, hideKategori }: { item: MediaItem; hideKategori?: string }) {
+  const { locale } = useLocale();
+  const t = TEXT[locale];
   const handleOpen = () => {
     fetch(`${BASE}/media/${item.slug}`).catch(() => {});
     window.open(item.url_media, "_blank", "noopener,noreferrer");
@@ -164,7 +214,7 @@ function MediaCard({ item, hideKategori }: { item: MediaItem; hideKategori?: str
         <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "4px" }}>
           {item.kategori.filter((k) => k !== hideKategori).slice(0, 2).map((k) => (
             <span key={k} style={{ fontSize: "10px", fontWeight: "600", color: "#5c5a57", backgroundColor: "#f0eeec", padding: "2px 7px", borderRadius: "2px", fontFamily: "var(--font-montserrat)" }}>
-              {KATEGORI_LABELS[k] ?? k}
+              {t.kategori[k] ?? k}
             </span>
           ))}
         </div>
@@ -179,15 +229,15 @@ function MediaCard({ item, hideKategori }: { item: MediaItem; hideKategori?: str
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "10px", borderTop: "1px solid #f0eeec", marginTop: "auto" }}>
           <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
-            {formatDate(item.created_at)}
+            {formatDate(item.created_at, locale)}
           </span>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              {item.views.toLocaleString("id-ID")}
+              {item.views.toLocaleString(dateLocale(locale))}
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: "#0C57A8", fontWeight: "600", fontFamily: "var(--font-montserrat)" }}>
-              Buka
+              {t.open}
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             </span>
           </div>
@@ -256,12 +306,12 @@ function Pagination({ meta, onPageChange }: { meta: Meta; onPageChange: (p: numb
 // ─── Filter Bar ───────────────────────────────────────────────────────────────
 
 const KATEGORI_FILTER = [
-  { value: "", label: "Semua Kategori" },
-  { value: "situs_utama", label: "Utama" },
-  { value: "situs_datatek", label: "Data, Sains dan Teknologi" },
-  { value: "situs_kebudayaan", label: "Kebudayaan" },
-  { value: "situs_pendidikan", label: "Pendidikan" },
-  { value: "situs_komunitas", label: "Komunitas" },
+  { value: "" },
+  { value: "situs_utama" },
+  { value: "situs_datatek" },
+  { value: "situs_kebudayaan" },
+  { value: "situs_pendidikan" },
+  { value: "situs_komunitas" },
 ];
 
 // "Semua Kategori" di /media hanya mencakup kategori situs (tanpa laporan tahunan)
@@ -272,17 +322,13 @@ const SEMUA_KATEGORI_SITUS = KATEGORI_FILTER.filter((f) => f.value).map((f) => f
 type MediaClientProps = {
   // Jika diisi, halaman hanya menampilkan satu kategori dan tab kategori disembunyikan
   kategori?: string;
-  title?: string;
-  breadcrumb?: string;
-  itemLabel?: string;
 };
 
-export default function MediaPage({
-  kategori: fixedKategori,
-  title = "Modul & Materi",
-  breadcrumb = "Media",
-  itemLabel = "materi",
-}: MediaClientProps = {}) {
+export default function MediaPage({ kategori: fixedKategori }: MediaClientProps = {}) {
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
+  const loc = dateLocale(locale);
+  const { title, breadcrumb, item: itemLabel } = fixedKategori === "laporan_tahunan" ? t.report : t.media;
   const [items, setItems] = useState<MediaItem[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -353,10 +399,10 @@ export default function MediaPage({
 
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)" }}
+            <Link href={href("/")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
             <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{breadcrumb}</span>
@@ -369,7 +415,7 @@ export default function MediaPage({
               </h1>
               {meta && (
                 <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", margin: "6px 0 0" }}>
-                  {meta.total.toLocaleString("id-ID")} {itemLabel} tersedia
+                  {t.available(meta.total.toLocaleString(loc), itemLabel)}
                 </p>
               )}
             </div>
@@ -377,7 +423,7 @@ export default function MediaPage({
             {/* Search */}
             <div style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)" }}>
               <input
-                type="text" placeholder={`Cari ${itemLabel}...`}
+                type="text" placeholder={t.search(itemLabel)}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -405,7 +451,7 @@ export default function MediaPage({
               <button key={f.value}
                 onClick={() => { setKategoriFilter(f.value); setCurrentPage(1); }}
                 style={{ padding: "14px 16px", fontSize: "12px", fontWeight: kategoriFilter === f.value ? "700" : "500", color: kategoriFilter === f.value ? "#0C57A8" : "#5c5a57", background: "none", border: "none", cursor: "pointer", fontFamily: "var(--font-montserrat)", borderBottom: kategoriFilter === f.value ? "2px solid #0C57A8" : "2px solid transparent", transition: "all 0.15s", whiteSpace: "nowrap" as const }}>
-                {f.label}
+                {f.value ? t.kategori[f.value] : t.allCategories}
               </button>
             ))}
           </div>
@@ -434,12 +480,12 @@ export default function MediaPage({
           {/* Section header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "24px", paddingBottom: "12px", borderBottom: "3px solid #0d0d0d" }}>
             <div>
-              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Koleksi</span>
+              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.collection}</span>
               <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "2px", marginBottom: 0 }}>
-                {searchQuery ? `Hasil: "${searchQuery}"` : jenisFilter === "youtube" ? "Video YouTube" : jenisFilter === "wikimedia_commons" ? "PDF & Materi" : fixedKategori ? title : "Semua Materi"}
+                {searchQuery ? t.results(searchQuery) : jenisFilter === "youtube" ? t.youtube : jenisFilter === "wikimedia_commons" ? t.pdf : fixedKategori ? title : t.all}
               </h2>
             </div>
-            {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{meta.total.toLocaleString("id-ID")} {itemLabel}</span>}
+            {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.count(meta.total.toLocaleString(loc), itemLabel)}</span>}
           </div>
 
           {loading ? (
@@ -449,11 +495,11 @@ export default function MediaPage({
           ) : items.length === 0 ? (
             <div style={{ padding: "60px 24px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
               <span style={{ fontSize: "40px", opacity: 0.2 }}>🔍</span>
-              <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>Tidak ada {itemLabel} ditemukan.</p>
+              <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>{t.empty(itemLabel)}</p>
               {(!fixedKategori || searchQuery) && (
               <button onClick={() => { setJenisFilter(""); setKategoriFilter(fixedKategori ?? ""); handleClearSearch(); }}
                 style={{ marginTop: "16px", padding: "8px 20px", backgroundColor: "#0C57A8", color: "#fff", border: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
-                Reset Filter
+                {t.reset}
               </button>
               )}
             </div>

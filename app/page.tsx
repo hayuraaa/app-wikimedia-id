@@ -1,4 +1,6 @@
 // SERVER COMPONENT — fetch data di server, tidak ada "use client"
+import type { Metadata } from "next";
+import { languageAlternates } from "@/lib/i18n";
 import HeroSection from "@/components/landingpage/HeroSection";
 import ArticlesSection from "@/components/landingpage/ArticlesSection";
 import EventsSection from "@/components/landingpage/EventsSection";
@@ -40,6 +42,10 @@ export type WikiProject = {
   deskripsi: string;
   urutan: number;
   subprojects: { id: number; nama_bahasa: string; url: string }[];
+};
+
+export const metadata: Metadata = {
+  alternates: languageAlternates("/", "id"),
 };
 
 // ─── Server-side fetch ────────────────────────────────────────────────────────

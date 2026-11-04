@@ -2,10 +2,67 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { Locale } from "@/lib/i18n";
+
+// ─── Teks per bahasa ──────────────────────────────────────────────────────────
+
+const TEXT = {
+  id: {
+    home: "Beranda",
+    homeHref: "/",
+    crumb: "Kontak",
+    title: "Hubungi Kami",
+    lead: "Ada pertanyaan, saran, atau ingin berkolaborasi? Kami siap mendengar Anda.",
+    sectionTag: "◆ Hubungi Kami",
+    sectionTitle: "Ada Pertanyaan? Kami Siap Membantu",
+    sectionDesc: "Isi formulir di bawah ini dan kami akan menghubungi Anda segera.",
+    name: "Nama Lengkap",
+    namePlaceholder: "Nama Anda",
+    email: "Email",
+    subject: "Subjek",
+    subjectPlaceholder: "Tuliskan subjek pesan Anda...",
+    message: "Pesan / Komentar",
+    messagePlaceholder: "Tuliskan pesan atau pertanyaan Anda di sini...",
+    required: "Harap lengkapi semua kolom yang wajib diisi.",
+    sent: "Pesan Terkirim!",
+    sentDefault: "Pesan Anda berhasil terkirim!",
+    failed: "Gagal mengirim pesan. Silakan coba lagi.",
+    offline: "Gagal mengirim pesan. Periksa koneksi internet Anda.",
+    sendAnother: "Kirim pesan lain",
+    sending: "Mengirim...",
+    send: "Kirim Pesan",
+  },
+  en: {
+    home: "Home",
+    homeHref: "/en",
+    crumb: "Contact",
+    title: "Contact Us",
+    lead: "Have a question, a suggestion, or an idea for collaboration? We'd love to hear from you.",
+    sectionTag: "◆ Contact Us",
+    sectionTitle: "Have a Question? We're Here to Help",
+    sectionDesc: "Fill out the form below and we will get back to you soon.",
+    name: "Full Name",
+    namePlaceholder: "Your name",
+    email: "Email",
+    subject: "Subject",
+    subjectPlaceholder: "What is your message about?",
+    message: "Message / Comment",
+    messagePlaceholder: "Write your message or question here...",
+    required: "Please fill in all required fields.",
+    sent: "Message Sent!",
+    sentDefault: "Your message has been sent successfully!",
+    failed: "Failed to send your message. Please try again.",
+    offline: "Failed to send your message. Please check your internet connection.",
+    sendAnother: "Send another message",
+    sending: "Sending...",
+    send: "Send Message",
+  },
+};
 
 // ─── Contact Form ─────────────────────────────────────────────────────────────
 
-function ContactForm() {
+function ContactForm({ locale }: { locale: Locale }) {
+  const t = TEXT[locale];
   const [form, setForm] = useState({ nama: "", email: "", subjek: "", pesan: "" });
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [msg, setMsg] = useState("");
@@ -17,7 +74,7 @@ function ContactForm() {
   const handleSubmit = async () => {
     if (!form.nama || !form.email || !form.subjek || !form.pesan) {
       setStatus("error");
-      setMsg("Harap lengkapi semua kolom yang wajib diisi.");
+      setMsg(t.required);
       return;
     }
     setStatus("loading");
@@ -35,15 +92,15 @@ function ContactForm() {
       const json = await res.json();
       if (json.success) {
         setStatus("success");
-        setMsg(json.message || "Pesan Anda berhasil terkirim!");
+        setMsg(locale === "en" ? t.sentDefault : json.message || t.sentDefault);
         setForm({ nama: "", email: "", subjek: "", pesan: "" });
       } else {
         setStatus("error");
-        setMsg(json.message || "Gagal mengirim pesan. Silakan coba lagi.");
+        setMsg(locale === "en" ? t.failed : json.message || t.failed);
       }
     } catch {
       setStatus("error");
-      setMsg("Gagal mengirim pesan. Periksa koneksi internet Anda.");
+      setMsg(t.offline);
     }
   };
 
@@ -67,12 +124,12 @@ function ContactForm() {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5"><path d="M20 6L9 17l-5-5" /></svg>
         </div>
         <div>
-          <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: "0 0 6px" }}>Pesan Terkirim!</h4>
+          <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: "0 0 6px" }}>{t.sent}</h4>
           <p style={{ fontSize: "13px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.65" }}>{msg}</p>
         </div>
         <button onClick={() => setStatus("idle")}
           style={{ fontSize: "12px", fontWeight: "700", color: "#0C57A8", fontFamily: "var(--font-montserrat)", background: "none", border: "none", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: "2px" }}>
-          Kirim pesan lain
+          {t.sendAnother}
         </button>
       </div>
     );
@@ -82,24 +139,24 @@ function ContactForm() {
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       <div className="form-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
         <div>
-          <label style={labelStyle}>Nama Lengkap <span style={{ color: "#c0392b" }}>*</span></label>
-          <input type="text" placeholder="Nama Anda" value={form.nama} onChange={set("nama")} style={inputStyle}
+          <label style={labelStyle}>{t.name} <span style={{ color: "#c0392b" }}>*</span></label>
+          <input type="text" placeholder={t.namePlaceholder} value={form.nama} onChange={set("nama")} style={inputStyle}
             onFocus={(e) => Object.assign(e.target.style, focusStyle)} onBlur={(e) => Object.assign(e.target.style, blurStyle)} />
         </div>
         <div>
-          <label style={labelStyle}>Email <span style={{ color: "#c0392b" }}>*</span></label>
+          <label style={labelStyle}>{t.email} <span style={{ color: "#c0392b" }}>*</span></label>
           <input type="email" placeholder="email@domain.com" value={form.email} onChange={set("email")} style={inputStyle}
             onFocus={(e) => Object.assign(e.target.style, focusStyle)} onBlur={(e) => Object.assign(e.target.style, blurStyle)} />
         </div>
       </div>
       <div>
-        <label style={labelStyle}>Subjek <span style={{ color: "#c0392b" }}>*</span></label>
-        <input type="text" placeholder="Tuliskan subjek pesan Anda..." value={form.subjek} onChange={set("subjek")} style={inputStyle}
+        <label style={labelStyle}>{t.subject} <span style={{ color: "#c0392b" }}>*</span></label>
+        <input type="text" placeholder={t.subjectPlaceholder} value={form.subjek} onChange={set("subjek")} style={inputStyle}
           onFocus={(e) => Object.assign(e.target.style, focusStyle)} onBlur={(e) => Object.assign(e.target.style, blurStyle)} />
       </div>
       <div>
-        <label style={labelStyle}>Pesan / Komentar <span style={{ color: "#c0392b" }}>*</span></label>
-        <textarea placeholder="Tuliskan pesan atau pertanyaan Anda di sini..." value={form.pesan} onChange={set("pesan")} rows={5}
+        <label style={labelStyle}>{t.message} <span style={{ color: "#c0392b" }}>*</span></label>
+        <textarea placeholder={t.messagePlaceholder} value={form.pesan} onChange={set("pesan")} rows={5}
           style={{ ...inputStyle, resize: "vertical" as const, minHeight: "120px" }}
           onFocus={(e) => Object.assign(e.target.style, focusStyle)} onBlur={(e) => Object.assign(e.target.style, blurStyle)} />
       </div>
@@ -122,8 +179,8 @@ function ContactForm() {
         onMouseEnter={(e) => { if (status !== "loading") (e.currentTarget as HTMLElement).style.backgroundColor = "#0a4a8f"; }}
         onMouseLeave={(e) => { if (status !== "loading") (e.currentTarget as HTMLElement).style.backgroundColor = "#0C57A8"; }}>
         {status === "loading"
-          ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: "spin 1s linear infinite" }}><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>Mengirim...</>
-          : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>Kirim Pesan</>}
+          ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: "spin 1s linear infinite" }}><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>{t.sending}</>
+          : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>{t.send}</>}
       </button>
     </div>
   );
@@ -131,7 +188,8 @@ function ContactForm() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function KontakPage() {
+export default function KontakPage({ locale = "id" }: { locale?: Locale }) {
+  const t = TEXT[locale];
   return (
     <>
       {/* ── HERO ── */}
@@ -142,17 +200,17 @@ export default function KontakPage() {
 
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "14px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={t.homeHref} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>Beranda</Link>
+              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>{t.home}</Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Kontak</span>
+            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{t.crumb}</span>
           </div>
           <h1 className="hero-title" style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "0 0 12px", lineHeight: "1.2" }}>
-            Hubungi Kami
+            {t.title}
           </h1>
           <p className="hero-desc" style={{ fontSize: "14px", color: "rgba(255,255,255,0.55)", fontFamily: "var(--font-source-serif)", lineHeight: "1.7", margin: 0, maxWidth: "560px" }}>
-            Ada pertanyaan, saran, atau ingin berkolaborasi? Kami siap mendengar Anda.
+            {t.lead}
           </p>
         </div>
       </section>
@@ -164,16 +222,16 @@ export default function KontakPage() {
 
         <div style={{ maxWidth: "760px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           <div style={{ textAlign: "center" as const, marginBottom: "36px" }}>
-            <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Hubungi Kami</span>
+            <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.sectionTag}</span>
             <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: "8px 0 10px" }}>
-              Ada Pertanyaan? Kami Siap Membantu
+              {t.sectionTitle}
             </h2>
             <p style={{ fontSize: "14px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.7" }}>
-              Isi formulir di bawah ini dan kami akan menghubungi Anda segera.
+              {t.sectionDesc}
             </p>
           </div>
           <div style={{ backgroundColor: "#fff", borderRadius: "8px", padding: "36px 40px", boxShadow: "0 4px 24px rgba(12,87,168,0.10), 0 1px 4px rgba(0,0,0,0.06)", border: "1px solid rgba(12,87,168,0.08)" }}>
-            <ContactForm />
+            <ContactForm locale={locale} />
           </div>
         </div>
       </section>

@@ -5,6 +5,54 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import type { Article, Meta, PopularArticle } from "@/app/rubrik/page";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
+
+// Teks antarmuka per bahasa (judul, ringkasan, kategori, & penulis dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    home: "Beranda",
+    crumb: "Rubrik",
+    searchCrumb: (q: string) => `Pencarian: "${q}"`,
+    resultsTitle: (q: string) => `Hasil: "${q}"`,
+    title: "Artikel & Berita",
+    count: (n: string) => `${n} artikel`,
+    pageOf: (c: number, l: number) => ` · Halaman ${c} dari ${l}`,
+    searchPlaceholder: "Cari artikel...",
+    activeFilter: "Filter aktif:",
+    latest: "◆ Terkini",
+    searchResults: "Hasil Pencarian",
+    all: "Semua Artikel",
+    empty: "Tidak ada artikel ditemukan.",
+    showAll: "Tampilkan Semua",
+    categories: "Kategori",
+    popular: "Artikel Populer",
+    views: (n: string) => `${n} tayangan`,
+    aboutTitle: "Tentang Rubrik",
+    aboutDesc: "Kumpulan artikel dan berita terbaru seputar kegiatan, program, dan perkembangan Wikimedia Indonesia.",
+  },
+  en: {
+    home: "Home",
+    crumb: "Articles",
+    searchCrumb: (q: string) => `Search: "${q}"`,
+    resultsTitle: (q: string) => `Results: "${q}"`,
+    title: "Articles & News",
+    count: (n: string) => `${n} article${n === "1" ? "" : "s"}`,
+    pageOf: (c: number, l: number) => ` · Page ${c} of ${l}`,
+    searchPlaceholder: "Search articles...",
+    activeFilter: "Active filter:",
+    latest: "◆ Latest",
+    searchResults: "Search Results",
+    all: "All Articles",
+    empty: "No articles found.",
+    showAll: "Show All",
+    categories: "Categories",
+    popular: "Popular Articles",
+    views: (n: string) => `${n} view${n === "1" ? "" : "s"}`,
+    aboutTitle: "About Articles",
+    aboutDesc: "The latest articles and news about Wikimedia Indonesia's activities, programs, and developments.",
+  },
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -21,8 +69,8 @@ const formatCategory = (cat: string) => {
     .join(" ");
 };
 
-const formatDateShort = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString("id-ID", {
+const formatDateShort = (dateStr: string, locale: Locale) =>
+  new Date(dateStr).toLocaleDateString(dateLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -33,9 +81,10 @@ const formatDateShort = (dateStr: string) =>
 
 function ArticleCard({ article }: { article: Article }) {
   const router = useRouter();
+  const { locale, href } = useLocale();
 
   return (
-    <Link href={`/rubrik/${article.slug}`} style={{ textDecoration: "none", display: "block", height: "100%" }}>
+    <Link href={href(`/rubrik/${article.slug}`)} style={{ textDecoration: "none", display: "block", height: "100%" }}>
       <article
         className="card-glow"
         style={{
@@ -89,7 +138,7 @@ function ArticleCard({ article }: { article: Article }) {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      router.push(`/rubrik/kategori/${cat}`);
+                      router.push(href(`/rubrik/kategori/${cat}`));
                     }}
                     style={{
                       fontSize: "10px", fontWeight: "700", letterSpacing: "0.04em",
@@ -108,7 +157,7 @@ function ArticleCard({ article }: { article: Article }) {
               <span style={{ flex: 1 }} />
             )}
             <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)", whiteSpace: "nowrap", flexShrink: 0 }}>
-              {formatDateShort(article.published_at)}
+              {formatDateShort(article.published_at, locale)}
             </span>
           </div>
 
@@ -133,7 +182,7 @@ function ArticleCard({ article }: { article: Article }) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  router.push(`/rubrik/author/${article.authors[0].slug}`);
+                  router.push(href(`/rubrik/author/${article.authors[0].slug}`));
                 }}
                 style={{
                   fontSize: "11px", color: "#5c5a57", fontFamily: "var(--font-montserrat)",
@@ -152,7 +201,7 @@ function ArticleCard({ article }: { article: Article }) {
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
               </svg>
-              {article.views.toLocaleString("id-ID")}
+              {article.views.toLocaleString(dateLocale(locale))}
             </span>
           </div>
         </div>
@@ -247,6 +296,8 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
   activeCategory: string | null;
   onCategoryClick: (cat: string | null) => void;
 }) {
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
   return (
     <aside style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
 
@@ -254,7 +305,7 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
       <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
         <div style={{ padding: "14px 18px", borderBottom: "3px solid #0d0d0d", display: "flex", alignItems: "center", gap: "8px" }}>
           <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆</span>
-          <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: 0 }}>Kategori</h3>
+          <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: 0 }}>{t.categories}</h3>
         </div>
         <div style={{ padding: "8px 0" }}>
           <button
@@ -263,7 +314,7 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
             onMouseEnter={(e) => { if (activeCategory !== null) (e.currentTarget as HTMLElement).style.background = "rgba(12,87,168,0.04)"; }}
             onMouseLeave={(e) => { if (activeCategory !== null) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
           >
-            <span style={{ fontSize: "13px", fontWeight: activeCategory === null ? "600" : "400", color: activeCategory === null ? "#0C57A8" : "#3a3a3a", fontFamily: "var(--font-montserrat)" }}>Semua Artikel</span>
+            <span style={{ fontSize: "13px", fontWeight: activeCategory === null ? "600" : "400", color: activeCategory === null ? "#0C57A8" : "#3a3a3a", fontFamily: "var(--font-montserrat)" }}>{t.all}</span>
           </button>
           {categories.map(({ name, count }) => (
             <button
@@ -284,7 +335,7 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
       <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
         <div style={{ padding: "14px 18px", borderBottom: "3px solid #0d0d0d", display: "flex", alignItems: "center", gap: "8px" }}>
           <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆</span>
-          <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: 0 }}>Artikel Populer</h3>
+          <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: 0 }}>{t.popular}</h3>
         </div>
         <div style={{ padding: "4px 0" }}>
           {popularLoading
@@ -298,7 +349,7 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
                 </div>
               ))
             : popular.map((a, idx) => (
-                <Link key={a.id} href={`/rubrik/${a.slug}`} style={{ textDecoration: "none", display: "block" }}>
+                <Link key={a.id} href={href(`/rubrik/${a.slug}`)} style={{ textDecoration: "none", display: "block" }}>
                   <div
                     style={{ padding: "10px 16px", display: "flex", gap: "10px", alignItems: "flex-start", transition: "background 0.15s", borderBottom: idx < popular.length - 1 ? "1px solid #f5f4f2" : "none" }}
                     onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#faf9f7"; }}
@@ -309,7 +360,7 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
                       <p style={{ fontSize: "12px", fontWeight: "600", color: "#0d0d0d", lineHeight: "1.45", fontFamily: "var(--font-source-serif)", margin: "0 0 4px", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{a.title}</p>
                       <span style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "10px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
-                        {a.views.toLocaleString("id-ID")} tayangan
+                        {t.views(a.views.toLocaleString(dateLocale(locale)))}
                       </span>
                     </div>
                   </div>
@@ -321,8 +372,8 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
       {/* Tentang Rubrik */}
       <div style={{ backgroundColor: "#1a3a5c", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "4px", padding: "20px", position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", top: "-20px", right: "-20px", width: "80px", height: "80px", borderRadius: "50%", background: "radial-gradient(circle, rgba(12,87,168,0.25) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <h4 style={{ fontSize: "13px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "0 0 8px" }}>Tentang Rubrik</h4>
-        <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)", lineHeight: "1.7", fontFamily: "var(--font-source-serif)", margin: "0 0 14px" }}>Kumpulan artikel dan berita terbaru seputar kegiatan, program, dan perkembangan Wikimedia Indonesia.</p>
+        <h4 style={{ fontSize: "13px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "0 0 8px" }}>{t.aboutTitle}</h4>
+        <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)", lineHeight: "1.7", fontFamily: "var(--font-source-serif)", margin: "0 0 14px" }}>{t.aboutDesc}</p>
       </div>
     </aside>
   );
@@ -358,6 +409,9 @@ export default function RubrikClient({
   const [searchInput, setSearchInput] = useState(queryFromUrl);
 
   const PER_PAGE = 12;
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
+  const loc = dateLocale(locale);
 
   // ── Helper: update URL tanpa reload ──────────────────────────────────────
   const pushUrl = useCallback(
@@ -444,25 +498,25 @@ export default function RubrikClient({
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           {/* Breadcrumb */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Rubrik</span>
+            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{t.crumb}</span>
             {categoryFromUrl && (<><span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span><span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{formatCategory(categoryFromUrl)}</span></>)}
-            {queryFromUrl && (<><span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span><span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Pencarian: "{queryFromUrl}"</span></>)}
+            {queryFromUrl && (<><span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span><span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{t.searchCrumb(queryFromUrl)}</span></>)}
           </div>
 
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "20px" }}>
             <div>
               <h1 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "6px 0 0", lineHeight: "1.2" }}>
-                {categoryFromUrl ? formatCategory(categoryFromUrl) : queryFromUrl ? `Hasil: "${queryFromUrl}"` : "Artikel & Berita"}
+                {categoryFromUrl ? formatCategory(categoryFromUrl) : queryFromUrl ? t.resultsTitle(queryFromUrl) : t.title}
               </h1>
               {meta && (
                 <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", margin: "6px 0 0" }}>
-                  {meta.total.toLocaleString("id-ID")} artikel{meta.last_page > 1 && ` · Halaman ${meta.current_page} dari ${meta.last_page}`}
+                  {t.count(meta.total.toLocaleString(loc))}{meta.last_page > 1 && t.pageOf(meta.current_page, meta.last_page)}
                 </p>
               )}
             </div>
@@ -470,7 +524,7 @@ export default function RubrikClient({
             {/* Search */}
             <div style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)" }}>
               <input
-                type="text" placeholder="Cari artikel..."
+                type="text" placeholder={t.searchPlaceholder}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -498,7 +552,7 @@ export default function RubrikClient({
           {/* Filter chip */}
           {(categoryFromUrl || queryFromUrl) && (
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-              <span style={{ fontSize: "12px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>Filter aktif:</span>
+              <span style={{ fontSize: "12px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>{t.activeFilter}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "3px 10px", backgroundColor: "rgba(12,87,168,0.1)", border: "1px solid rgba(12,87,168,0.25)", borderRadius: "100px", fontSize: "12px", fontWeight: "600", color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>
                 {categoryFromUrl ? formatCategory(categoryFromUrl) : `"${queryFromUrl}"`}
                 <button onClick={handleClearFilter} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "#0C57A8", display: "flex", alignItems: "center" }}>
@@ -515,12 +569,12 @@ export default function RubrikClient({
             <div>
               <div className="section-border-shimmer" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "20px", paddingBottom: "12px", borderBottom: "3px solid #0d0d0d" }}>
                 <div>
-                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Terkini</span>
+                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.latest}</span>
                   <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "2px", marginBottom: 0 }}>
-                    {categoryFromUrl ? formatCategory(categoryFromUrl) : queryFromUrl ? "Hasil Pencarian" : "Semua Artikel"}
+                    {categoryFromUrl ? formatCategory(categoryFromUrl) : queryFromUrl ? t.searchResults : t.all}
                   </h2>
                 </div>
-                {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{meta.total.toLocaleString("id-ID")} artikel</span>}
+                {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.count(meta.total.toLocaleString(loc))}</span>}
               </div>
 
               {loading ? (
@@ -530,9 +584,9 @@ export default function RubrikClient({
               ) : articles.length === 0 ? (
                 <div style={{ padding: "60px 24px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
                   <span style={{ fontSize: "40px", opacity: 0.2 }}>🔍</span>
-                  <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>Tidak ada artikel ditemukan.</p>
+                  <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>{t.empty}</p>
                   <button onClick={handleClearFilter} style={{ marginTop: "16px", padding: "8px 20px", backgroundColor: "#0C57A8", color: "#fff", border: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
-                    Tampilkan Semua
+                    {t.showAll}
                   </button>
                 </div>
               ) : (

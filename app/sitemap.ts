@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ROUTE_PAIRS } from "@/lib/i18n";
 
 const BASE = "https://wikimedia.or.id";
 const API = "https://dashboard.wikimedia.or.id/api/v1";
@@ -62,6 +63,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/menjadi-sukarelawan`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/wikidata-14`, changeFrequency: "weekly", priority: 0.7 },
   ];
+
+  // Halaman dua bahasa: tandai padanannya (hreflang) dan tambahkan versi Inggris
+  const toUrl = (path: string) => (path === "/" ? BASE : `${BASE}${path}`);
+  for (const [idPath, enPath] of ROUTE_PAIRS) {
+    const languages = { id: toUrl(idPath), en: toUrl(enPath) };
+    const idEntry = staticPages.find((p) => p.url === toUrl(idPath));
+    if (!idEntry) continue;
+    idEntry.alternates = { languages };
+    staticPages.push({
+      url: toUrl(enPath),
+      changeFrequency: idEntry.changeFrequency,
+      priority: idEntry.priority,
+      alternates: { languages },
+    });
+  }
 
   const articles = await getAllArticleSlugs();
   const articlePages: MetadataRoute.Sitemap = articles.map((a) => ({

@@ -2,6 +2,50 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import type { Locale } from "@/lib/i18n";
+
+// ─── Teks per bahasa ──────────────────────────────────────────────────────────
+
+const TEXT = {
+  id: {
+    home: "Beranda",
+    homeHref: "/",
+    crumb: "Tentang Kami",
+    title: "Tentang Wikimedia Indonesia",
+    lead: "Organisasi nirlaba mitra lokal Wikimedia Foundation yang berdedikasi menyebarluaskan pengetahuan bebas di Indonesia sejak 2008.",
+    historyTag: "◆ Sejarah",
+    historyTitle: "Perjalanan Wikimedia Indonesia",
+    history1: "Wikimedia Indonesia dicetuskan untuk didirikan pada pertemuan (kopi darat) sukarelawan penulis Wikipedia bahasa Indonesia pada 22 November 2006 yang dihadiri oleh tujuh orang pengguna. Setelah melalui kurang lebih empat belas pertemuan, pada 2 Mei 2008 upaya ini dikukuhkan dengan penulisan Anggaran Dasar dan Anggaran Rumah Tangga organisasi. Pada awalnya, bentuk organisasi adalah yayasan. Namun, setelah berkonsultasi, bentuk organisasi yang paling tepat adalah perkumpulan dengan kekuasaan terbesar berada di tangan anggota. Wikimedia Indonesia didirikan oleh 19 orang yang kemudian dikenal sebagai \"pendiri\". Wikimedia Indonesia mengumpulkan dana dari ke-19 pendiri ini sebesar lima juta rupiah. Organisasi berdiri tanpa dukungan dana dari luar dan murni inisiatif para pendirinya.",
+    history2: "Pada 5 September 2008, Wikimedia Indonesia resmi berdiri dan disahkan melalui akta notaris. Di akhir tahun 2010, revisi anggaran dasar dari pemerintah Indonesia melalui Menteri Hukum dan Hak Asasi Manusia diadopsi oleh organisasi dan disahkan pada tahun 2011. Jabatan Direktur Eksekutif pertama (yang kemudian diubah melalui AD/ART revisi tahun 2011 menjadi Ketua Umum) adalah Ivan Lanin. Riwayat orang yang menjabat sebagai Ketua Umum dapat dilihat",
+    history2Link: "di sini",
+    goalTag: "◆ Tujuan Kami",
+    goalTitle: "Mendorong Pengetahuan Bebas untuk Semua",
+    goalDesc: "Mendorong pertumbuhan, pengembangan & penyebaran pengetahuan dalam bahasa Indonesia dan bahasa lainnya yang dipertuturkan di Indonesia secara bebas dan gratis.",
+    videoTitle: "Mengenal Wikimedia Indonesia",
+    galleryTag: "◆ Galeri",
+    galleryTitle: "Kegiatan Wikimedia Indonesia",
+    galleryHint: "Klik foto · Gunakan ← → atau ESC",
+  },
+  en: {
+    home: "Home",
+    homeHref: "/en",
+    crumb: "About Us",
+    title: "About Wikimedia Indonesia",
+    lead: "A non-profit organization and local affiliate of the Wikimedia Foundation, dedicated to spreading free knowledge in Indonesia since 2008.",
+    historyTag: "◆ History",
+    historyTitle: "Our Journey",
+    history1: "The idea of founding Wikimedia Indonesia was born at a meetup of Indonesian Wikipedia volunteer writers on 22 November 2006, attended by seven users. After around fourteen meetings, the effort was formalized on 2 May 2008 with the drafting of the organization's Articles of Association and Bylaws. The organization was initially planned as a foundation, but after consultation, an association (perkumpulan), in which the greatest authority rests with its members, was chosen as the most suitable form. Wikimedia Indonesia was founded by 19 people, later known as the \"founders\", who together raised five million rupiah. The organization was established without any outside funding, purely on the initiative of its founders.",
+    history2: "On 5 September 2008, Wikimedia Indonesia was officially established and ratified by a notarial deed. At the end of 2010, a revision of the articles of association required by the Indonesian government through the Minister of Law and Human Rights was adopted by the organization and ratified in 2011. The first Executive Director (a position renamed Chair in the revised 2011 bylaws) was Ivan Lanin. The list of people who have served as Chair can be found",
+    history2Link: "here",
+    goalTag: "◆ Our Goal",
+    goalTitle: "Advancing Free Knowledge for Everyone",
+    goalDesc: "To encourage the growth, development, and dissemination of knowledge in Indonesian and other languages spoken in Indonesia, freely and free of charge.",
+    videoTitle: "Get to Know Wikimedia Indonesia",
+    galleryTag: "◆ Gallery",
+    galleryTitle: "Wikimedia Indonesia in Action",
+    galleryHint: "Click a photo · Use ← → or ESC",
+  },
+};
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -225,7 +269,8 @@ function MasonryGallery() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function TentangPage() {
+export default function TentangPage({ locale = "id" }: { locale?: Locale }) {
+  const t = TEXT[locale];
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>(".reveal");
     const observer = new IntersectionObserver(
@@ -247,17 +292,17 @@ export default function TentangPage() {
 
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "14px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={t.homeHref} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>Beranda</Link>
+              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>{t.home}</Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Tentang Kami</span>
+            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{t.crumb}</span>
           </div>
           <h1 className="hero-title" style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "0 0 12px", lineHeight: "1.2" }}>
-            Tentang Wikimedia Indonesia
+            {t.title}
           </h1>
           <p className="hero-desc" style={{ fontSize: "14px", color: "rgba(255,255,255,0.55)", fontFamily: "var(--font-source-serif)", lineHeight: "1.7", margin: 0, maxWidth: "560px" }}>
-            Organisasi nirlaba mitra lokal Wikimedia Foundation yang berdedikasi menyebarluaskan pengetahuan bebas di Indonesia sejak 2008.
+            {t.lead}
           </p>
         </div>
       </section>
@@ -269,27 +314,27 @@ export default function TentangPage() {
           <div className="tentang-layout" style={{ display: "grid", gridTemplateColumns: "1fr 400px", gap: "40px", alignItems: "start" }}>
             <div className="reveal">
               <div className="section-border-shimmer" style={{ paddingBottom: "10px", marginBottom: "24px", borderBottom: "3px solid #0d0d0d" }}>
-                <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Sejarah</span>
-                <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px", marginBottom: 0 }}>Perjalanan Wikimedia Indonesia</h2>
+                <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.historyTag}</span>
+                <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px", marginBottom: 0 }}>{t.historyTitle}</h2>
               </div>
               <div style={{ marginBottom: "32px", display: "flex", flexDirection: "column", gap: "14px" }}>
                 <p style={{ fontSize: "14px", color: "#3a3a3a", lineHeight: "1.9", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-                  Wikimedia Indonesia dicetuskan untuk didirikan pada pertemuan (kopi darat) sukarelawan penulis Wikipedia bahasa Indonesia pada 22 November 2006 yang dihadiri oleh tujuh orang pengguna. Setelah melalui kurang lebih empat belas pertemuan, pada 2 Mei 2008 upaya ini dikukuhkan dengan penulisan Anggaran Dasar dan Anggaran Rumah Tangga organisasi. Pada awalnya, bentuk organisasi adalah yayasan. Namun, setelah berkonsultasi, bentuk organisasi yang paling tepat adalah perkumpulan dengan kekuasaan terbesar berada di tangan anggota. Wikimedia Indonesia didirikan oleh 19 orang yang kemudian dikenal sebagai "pendiri". Wikimedia Indonesia mengumpulkan dana dari ke-19 pendiri ini sebesar lima juta rupiah. Organisasi berdiri tanpa dukungan dana dari luar dan murni inisiatif para pendirinya.
+                  {t.history1}
                 </p>
                 <p style={{ fontSize: "14px", color: "#3a3a3a", lineHeight: "1.9", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-                  Pada 5 September 2008, Wikimedia Indonesia resmi berdiri dan disahkan melalui akta notaris. Di akhir tahun 2010, revisi anggaran dasar dari pemerintah Indonesia melalui Menteri Hukum dan Hak Asasi Manusia diadopsi oleh organisasi dan disahkan pada tahun 2011. Jabatan Direktur Eksekutif pertama (yang kemudian diubah melalui AD/ART revisi tahun 2011 menjadi Ketua Umum) adalah Ivan Lanin. Riwayat orang yang menjabat sebagai Ketua Umum dapat dilihat{" "}
-                  <a href="https://id.wikimedia.org/wiki/Ketua_Umum" target="_blank" rel="noopener noreferrer" style={{ color: "#1e4d7b", fontWeight: "600", textDecoration: "underline", textUnderlineOffset: "2px" }}>di sini</a>.
+                  {t.history2}{" "}
+                  <a href="https://id.wikimedia.org/wiki/Ketua_Umum" target="_blank" rel="noopener noreferrer" style={{ color: "#1e4d7b", fontWeight: "600", textDecoration: "underline", textUnderlineOffset: "2px" }}>{t.history2Link}</a>.
                 </p>
               </div>
               <div style={{ backgroundColor: "#f2f4f7", borderRadius: "4px", padding: "28px 32px", position: "relative", overflow: "hidden" }}>
                 <div style={{ position: "absolute", top: "-40px", right: "-40px", width: "160px", height: "160px", borderRadius: "50%", background: "radial-gradient(circle, rgba(12,87,168,0.07) 0%, transparent 70%)", pointerEvents: "none" }} />
                 <div style={{ position: "absolute", inset: 0, backgroundImage: `linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px)`, backgroundSize: "30px 30px", pointerEvents: "none" }} />
-                <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#e05070", fontFamily: "var(--font-montserrat)" }}>◆ Tujuan Kami</span>
+                <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#e05070", fontFamily: "var(--font-montserrat)" }}>{t.goalTag}</span>
                 <h3 style={{ fontSize: "1.15rem", fontWeight: "700", color: "#0d1117", fontFamily: "var(--font-montserrat)", margin: "10px 0 12px", lineHeight: "1.4", position: "relative", zIndex: 1 }}>
-                  Mendorong Pengetahuan Bebas untuk Semua
+                  {t.goalTitle}
                 </h3>
                 <p style={{ fontSize: "14px", color: "rgba(0,0,0,0.55)", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.8", position: "relative", zIndex: 1 }}>
-                  Mendorong pertumbuhan, pengembangan & penyebaran pengetahuan dalam bahasa Indonesia dan bahasa lainnya yang dipertuturkan di Indonesia secara bebas dan gratis.
+                  {t.goalDesc}
                 </p>
               </div>
             </div>
@@ -297,7 +342,7 @@ export default function TentangPage() {
             <div className="reveal" style={{ position: "sticky", top: "88px" }}>
               <div className="section-border-shimmer" style={{ paddingBottom: "10px", marginBottom: "16px", borderBottom: "3px solid #0d0d0d" }}>
                 <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Video</span>
-                <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px", marginBottom: 0 }}>Mengenal Wikimedia Indonesia</h3>
+                <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px", marginBottom: 0 }}>{t.videoTitle}</h3>
               </div>
               <div style={{ borderRadius: "6px", overflow: "hidden", position: "relative", aspectRatio: "16/9", backgroundColor: "#0d0d0d", boxShadow: "0 8px 32px rgba(0,0,0,0.18)" }}>
                 <iframe
@@ -318,10 +363,10 @@ export default function TentangPage() {
         <div style={{ maxWidth: "1280px", margin: "0 auto" }}>
           <div className="section-border-shimmer reveal" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: "12px", marginBottom: "24px", borderBottom: "3px solid #0d0d0d" }}>
             <div>
-              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Galeri</span>
-              <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px", marginBottom: 0 }}>Kegiatan Wikimedia Indonesia</h2>
+              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.galleryTag}</span>
+              <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px", marginBottom: 0 }}>{t.galleryTitle}</h2>
             </div>
-            <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>Klik foto · Gunakan ← → atau ESC</span>
+            <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.galleryHint}</span>
           </div>
           <MasonryGallery />
         </div>

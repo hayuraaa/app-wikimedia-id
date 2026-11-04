@@ -3,8 +3,33 @@
 import { useEffect, useRef, useState } from "react";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import Link from "next/link";
+import { useLocale } from "@/lib/useLocale";
+
+const TEXT = {
+  id: {
+    before: "Membangun",
+    strong: "Ekosistem Pengetahuan Terbuka",
+    after: "di Indonesia",
+    desc: "Wikimedia Indonesia adalah organisasi nirlaba yang berdedikasi untuk memajukan gerakan pengetahuan terbuka di Indonesia.",
+    donate: "Donasi",
+    donateHref: "/donasi",
+    about: "Tentang Kami",
+    aboutHref: "/tentang",
+  },
+  en: {
+    before: "Building an",
+    strong: "Open Knowledge Ecosystem",
+    after: "in Indonesia",
+    desc: "Wikimedia Indonesia is a non-profit organization dedicated to advancing the open knowledge movement in Indonesia.",
+    donate: "Donate",
+    donateHref: "/en/donate",
+    about: "About Us",
+    aboutHref: "/en/about",
+  },
+};
 
 export default function HeroSection() {
+  const t = TEXT[useLocale().locale];
   useScrollReveal();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(true);
@@ -45,34 +70,34 @@ export default function HeroSection() {
           {/* ── Kiri: Teks ── */}
           <div className="hero-text-col" style={{ flex: "1 1 0", minWidth: 0 }}>
             <h1 className="hero-title" style={{ fontSize: "clamp(2rem, 3.5vw, 3.4rem)", fontWeight: "400", color: "#ffffff", lineHeight: "1.18", margin: "14px 0 22px", fontFamily: "var(--font-montserrat)", letterSpacing: "-0.01em" }}>
-              Membangun{" "}
-              <strong style={{ fontWeight: 600 }}>Ekosistem Pengetahuan Terbuka</strong>{" "}
-              di Indonesia
+              {t.before}{" "}
+              <strong style={{ fontWeight: 600 }}>{t.strong}</strong>{" "}
+              {t.after}
             </h1>
 
             <p className="hero-desc" style={{ fontSize: "17px", color: "rgba(255,255,255,0.68)", lineHeight: "1.85", marginBottom: "40px", fontFamily: "var(--font-source-serif)" }}>
-              Wikimedia Indonesia adalah organisasi nirlaba yang berdedikasi untuk memajukan gerakan pengetahuan terbuka di Indonesia.
+              {t.desc}
             </p>
 
             <div className="hero-buttons hero-buttons-wrap" style={{ display: "flex", gap: "14px", flexWrap: "wrap" as const }}>
               <Link
-                href="/donasi"
+                href={t.donateHref}
                 className="btn-ripple"
                 style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "13px 26px", backgroundColor: "#F9EE75", color: "#000000", fontSize: "13px", fontWeight: "700", letterSpacing: "0.06em", textTransform: "uppercase" as const, textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "all 0.2s", borderRadius: "2px" }}
                 onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#EAD94A")}
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#F9EE75")}
               >
-                Donasi
+                {t.donate}
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
               </Link>
               <Link
-                href="/tentang"
+                href={t.aboutHref}
                 className="btn-ripple"
                 style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "13px 26px", backgroundColor: "transparent", color: "#ffffff", fontSize: "13px", fontWeight: "700", letterSpacing: "0.06em", textTransform: "uppercase" as const, textDecoration: "none", fontFamily: "var(--font-montserrat)", border: "1px solid rgba(255,255,255,0.45)", transition: "all 0.2s", borderRadius: "2px" }}
                 onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.12)"; e.currentTarget.style.borderColor = "#fff"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.45)"; }}
               >
-                Tentang Kami
+                {t.about}
               </Link>
             </div>
           </div>

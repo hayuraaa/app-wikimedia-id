@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { localeFromPath } from "@/lib/i18n";
 
 // Banner pengumuman ulang tahun ke-14 Wikidata di bawah header, tampil di semua halaman.
 // Dipasang di app/layout.tsx, jadi setelah ditutup tetap tersembunyi saat pindah halaman
@@ -18,6 +19,27 @@ const BARS: [number, string][] = [
   [4, "#990000"], [2, "#990000"], [6, "#990000"], [2, "#339966"], [4, "#339966"], [2, "#006699"], [6, "#006699"], [2, "#006699"],
 ];
 
+const TEXT = {
+  id: {
+    region: "Pengumuman ulang tahun Wikidata",
+    long: "Wikidata berulang tahun ke-14!",
+    short: "Wikidata 14 tahun!",
+    sub: " Rayakan 14 tahun pengetahuan yang saling terhubung.",
+    cta: "Lihat perayaannya",
+    ctaShort: "Lihat",
+    close: "Tutup pengumuman",
+  },
+  en: {
+    region: "Wikidata birthday announcement",
+    long: "Wikidata turns 14!",
+    short: "Wikidata is 14!",
+    sub: " Celebrate 14 years of linked open knowledge.",
+    cta: "See the celebration",
+    ctaShort: "See",
+    close: "Close announcement",
+  },
+};
+
 export default function Wikidata14Banner() {
   const pathname = usePathname();
   const [closed, setClosed] = useState(false);
@@ -30,26 +52,27 @@ export default function Wikidata14Banner() {
 
   const hiddenHere = HIDDEN_ON.some((p) => pathname === p || pathname?.startsWith(`${p}/`));
   if (closed || hiddenHere) return null;
+  const t = TEXT[localeFromPath(pathname)];
 
   return (
-    <div className="wd14-banner" role="region" aria-label="Pengumuman ulang tahun Wikidata">
+    <div className="wd14-banner" role="region" aria-label={t.region}>
       <div className="wd14-banner-inner">
         <Link href="/wikidata-14" className="wd14-banner-link">
           <span aria-hidden className="wd14-banner-bars">
             {BARS.map(([w, c], i) => <span key={i} style={{ width: w, backgroundColor: c }} />)}
           </span>
           <span className="wd14-banner-text">
-            <strong className="wd14-banner-long">Wikidata berulang tahun ke-14!</strong>
-            <strong className="wd14-banner-short">Wikidata 14 tahun!</strong>
-            <span className="wd14-banner-sub"> Rayakan 14 tahun pengetahuan yang saling terhubung.</span>
+            <strong className="wd14-banner-long">{t.long}</strong>
+            <strong className="wd14-banner-short">{t.short}</strong>
+            <span className="wd14-banner-sub">{t.sub}</span>
           </span>
           <span className="wd14-banner-cta">
-            <span className="wd14-banner-long">Lihat perayaannya</span>
-            <span className="wd14-banner-short">Lihat</span>
+            <span className="wd14-banner-long">{t.cta}</span>
+            <span className="wd14-banner-short">{t.ctaShort}</span>
             <span aria-hidden className="wd14-banner-arrow">→</span>
           </span>
         </Link>
-        <button type="button" className="wd14-banner-close" onClick={() => setClosed(true)} aria-label="Tutup pengumuman">
+        <button type="button" className="wd14-banner-close" onClick={() => setClosed(true)} aria-label={t.close}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>

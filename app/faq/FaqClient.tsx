@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import type { Locale } from "@/lib/i18n";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,6 +23,44 @@ type FaqCategory = {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const BASE = "https://dashboard.wikimedia.or.id/api/v1";
+
+// Teks antarmuka saja; pertanyaan & jawaban dari API tetap berbahasa Indonesia.
+const TEXT = {
+  id: {
+    home: "Beranda",
+    homeHref: "/",
+    title: "Pertanyaan yang Sering Ditanyakan",
+    lead: "Temukan jawaban seputar Wikimedia Indonesia dan program-program kami",
+    contentNote: null as string | null,
+    searchPlaceholder: "Cari pertanyaan...",
+    searchResults: "◆ Hasil Pencarian",
+    results: (n: number) => `${n} hasil`,
+    noResults: "Tidak ada hasil untuk",
+    questions: (n: number) => `${n} pertanyaan`,
+    ctaTag: "◆ Masih Ada Pertanyaan?",
+    ctaTitle: "Tidak menemukan jawaban yang Anda cari?",
+    ctaDesc: "Hubungi kami langsung melalui halaman kontak.",
+    ctaButton: "Hubungi Kami",
+    ctaHref: "/tentang#hubungi-kami",
+  },
+  en: {
+    home: "Home",
+    homeHref: "/en",
+    title: "Frequently Asked Questions",
+    lead: "Find answers about Wikimedia Indonesia and our programs",
+    contentNote: "The questions and answers below are currently available in Indonesian only.",
+    searchPlaceholder: "Search questions...",
+    searchResults: "◆ Search Results",
+    results: (n: number) => `${n} result${n === 1 ? "" : "s"}`,
+    noResults: "No results for",
+    questions: (n: number) => `${n} question${n === 1 ? "" : "s"}`,
+    ctaTag: "◆ Still Have Questions?",
+    ctaTitle: "Couldn't find the answer you were looking for?",
+    ctaDesc: "Get in touch with us directly through our contact page.",
+    ctaButton: "Contact Us",
+    ctaHref: "/en/contact",
+  },
+};
 
 // ─── Accordion Item ───────────────────────────────────────────────────────────
 
@@ -108,7 +147,8 @@ function Skeleton() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function FaqPage() {
+export default function FaqPage({ locale = "id" }: { locale?: Locale }) {
+  const t = TEXT[locale];
   const [categories, setCategories] = useState<FaqCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [openItems, setOpenItems] = useState<Set<number>>(new Set());
@@ -170,10 +210,10 @@ export default function FaqPage() {
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           {/* Breadcrumb */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={t.homeHref} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
             <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>FAQ</span>
@@ -182,10 +222,10 @@ export default function FaqPage() {
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap" as const, gap: "20px" }}>
             <div>
               <h1 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "6px 0 0", lineHeight: "1.2" }}>
-                Pertanyaan yang Sering Ditanyakan
+                {t.title}
               </h1>
               <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", margin: "6px 0 0" }}>
-                Temukan jawaban seputar Wikimedia Indonesia dan program-program kami
+                {t.lead}
               </p>
             </div>
 
@@ -193,7 +233,7 @@ export default function FaqPage() {
             <div style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)" }}>
               <input
                 type="text"
-                placeholder="Cari pertanyaan..."
+                placeholder={t.searchPlaceholder}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -222,18 +262,24 @@ export default function FaqPage() {
 
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
 
+          {t.contentNote && (
+            <p style={{ fontSize: "13px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: "0 0 24px", padding: "12px 16px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderLeft: "3px solid #0C57A8", borderRadius: "3px" }}>
+              {t.contentNote}
+            </p>
+          )}
+
           {/* ── Search Results ── */}
           {searchQuery && (
             <div style={{ marginBottom: "36px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "24px", paddingBottom: "12px", borderBottom: "3px solid #0d0d0d" }}>
                 <div>
-                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Hasil Pencarian</span>
+                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.searchResults}</span>
                   <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "2px", marginBottom: 0 }}>
                     "{searchQuery}"
                   </h2>
                 </div>
                 <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
-                  {searchResults.length} hasil
+                  {t.results(searchResults.length)}
                 </span>
               </div>
 
@@ -242,7 +288,7 @@ export default function FaqPage() {
               ) : searchResults.length === 0 ? (
                 <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", padding: "40px 24px", textAlign: "center" }}>
                   <p style={{ fontSize: "14px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-                    Tidak ada hasil untuk "<strong>{searchQuery}</strong>"
+                    {t.noResults} &ldquo;<strong>{searchQuery}</strong>&rdquo;
                   </p>
                 </div>
               ) : (
@@ -289,7 +335,7 @@ export default function FaqPage() {
                         {category.name}
                       </h2>
                       <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
-                        {category.items.length} pertanyaan
+                        {t.questions(category.items.length)}
                       </span>
                     </div>
 
@@ -314,19 +360,19 @@ export default function FaqPage() {
             <div style={{ marginTop: "40px", backgroundColor: "#f2f4f7", borderRadius: "4px", padding: "32px 36px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "24px", flexWrap: "wrap" as const, position: "relative", overflow: "hidden" }}>
               <div style={{ position: "absolute", top: "-40px", right: "-40px", width: "160px", height: "160px", borderRadius: "50%", background: "radial-gradient(circle, rgba(12,87,168,0.07) 0%, transparent 70%)", pointerEvents: "none" }} />
               <div style={{ position: "relative", zIndex: 1 }}>
-                <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#e05070", fontFamily: "var(--font-montserrat)" }}>◆ Masih Ada Pertanyaan?</span>
+                <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#e05070", fontFamily: "var(--font-montserrat)" }}>{t.ctaTag}</span>
                 <h3 style={{ fontSize: "1.1rem", fontWeight: "700", color: "#0d1117", fontFamily: "var(--font-montserrat)", margin: "6px 0 6px" }}>
-                  Tidak menemukan jawaban yang Anda cari?
+                  {t.ctaTitle}
                 </h3>
                 <p style={{ fontSize: "13px", color: "rgba(0,0,0,0.55)", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.65" }}>
-                  Hubungi kami langsung melalui halaman kontak.
+                  {t.ctaDesc}
                 </p>
               </div>
-              <Link href="/tentang#hubungi-kami"
+              <Link href={t.ctaHref}
                 style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "12px 24px", backgroundColor: "#0C57A8", color: "#fff", textDecoration: "none", borderRadius: "3px", fontSize: "13px", fontWeight: "700", fontFamily: "var(--font-montserrat)", letterSpacing: "0.04em", transition: "background 0.2s", flexShrink: 0, position: "relative", zIndex: 1 }}
                 onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0a4a8f")}
                 onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0C57A8")}>
-                Hubungi Kami
+                {t.ctaButton}
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
               </Link>
             </div>

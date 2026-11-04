@@ -9,11 +9,6 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <MediaClient
-      kategori="laporan_tahunan"
-      title="Laporan Tahunan"
-      breadcrumb="Laporan Tahunan"
-      itemLabel="laporan"
-    />
+    <MediaClient kategori="laporan_tahunan" />
   );
 }

@@ -3,13 +3,51 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import type { Karir } from "@/app/karier/[slug]/page";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const BASE = "https://dashboard.wikimedia.or.id/api/v1";
 
-const formatDate = (d: string) =>
-  new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+// Teks antarmuka per bahasa (judul & deskripsi lowongan dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    home: "Beranda",
+    careers: "Karier",
+    opened: "Dibuka",
+    closes: "Ditutup",
+    closedOn: (d: string) => `Lowongan ini sudah ditutup pada ${d}.`,
+    back: "Kembali ke Karier",
+    interested: "Tertarik Melamar?",
+    interestedDesc: "Baca seluruh deskripsi dengan cermat sebelum mengirimkan lamaran.",
+    apply: "Daftar Sekarang",
+    info: "◆ Info Lowongan",
+    openDate: "Tanggal Dibuka",
+    deadline: "Batas Pendaftaran",
+    warning: "⚠ Peringatan:",
+    warningText: "Wikimedia Indonesia tidak pernah meminta uang dalam proses rekrutmen. Laporkan ke",
+  },
+  en: {
+    home: "Home",
+    careers: "Careers",
+    opened: "Opened",
+    closes: "Closes",
+    closedOn: (d: string) => `This position closed on ${d}.`,
+    back: "Back to Careers",
+    interested: "Interested in Applying?",
+    interestedDesc: "Read the full description carefully before submitting your application.",
+    apply: "Apply Now",
+    info: "◆ Position Info",
+    openDate: "Opening Date",
+    deadline: "Application Deadline",
+    warning: "⚠ Warning:",
+    warningText: "Wikimedia Indonesia never asks for money during recruitment. Report it to",
+  },
+};
+
+const formatDate = (d: string, locale: Locale) =>
+  new Date(d).toLocaleDateString(dateLocale(locale), { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
 const isExpired = (exp: string | null) => (exp ? new Date(exp) < new Date() : false);
 
@@ -45,6 +83,8 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
     fetch(`${BASE}/karir/${karir.slug}/views`, { method: "POST" }).catch(() => {});
   }, [karir.slug]);
 
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
   const expired = isExpired(karir.expires_at);
   const expiring = isExpiringSoon(karir.expires_at);
 
@@ -67,8 +107,8 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
           {/* Breadcrumb */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px", flexWrap: "wrap" as const }}>
             {[
-              { label: "Beranda", href: "/" },
-              { label: "Karier", href: "/karier" },
+              { label: t.home, href: href("/") },
+              { label: t.careers, href: href("/karier") },
             ].map((b, i) => (
               <span key={i} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <Link href={b.href} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
@@ -90,12 +130,12 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
           <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "16px", paddingBottom: "28px", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
             <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "rgba(255,255,255,0.5)", fontFamily: "var(--font-montserrat)" }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              Dibuka: {formatDate(karir.published_at)}
+              {t.opened}: {formatDate(karir.published_at, locale)}
             </span>
             {karir.expires_at && (
               <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: expiring ? "#fbbf24" : "rgba(255,255,255,0.5)", fontWeight: expiring ? "600" : "400", fontFamily: "var(--font-montserrat)" }}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                Ditutup: {formatDate(karir.expires_at)}
+                {t.closes}: {formatDate(karir.expires_at, locale)}
               </span>
             )}
           </div>
@@ -116,7 +156,7 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
                 <div style={{ marginTop: "36px", backgroundColor: "#fff", border: "1px solid #fca5a5", borderLeft: "4px solid #ef4444", borderRadius: "4px", padding: "14px 18px", display: "flex", gap: "10px", alignItems: "center" }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                   <p style={{ fontSize: "13px", color: "#991b1b", fontFamily: "var(--font-source-serif)", margin: 0, fontWeight: "600" }}>
-                    Lowongan ini sudah ditutup pada {formatDate(karir.expires_at!)}.
+                    {t.closedOn(formatDate(karir.expires_at!, locale))}
                   </p>
                 </div>
               )}
@@ -130,11 +170,11 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
 
               {/* Back */}
               <div style={{ marginTop: "40px", paddingTop: "20px", borderTop: "2px solid #0d0d0d" }}>
-                <Link href="/karier" style={{ display: "inline-flex", alignItems: "center", gap: "7px", fontSize: "12px", fontWeight: "700", letterSpacing: "0.05em", textTransform: "uppercase" as const, color: "#5c5a57", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+                <Link href={href("/karier")} style={{ display: "inline-flex", alignItems: "center", gap: "7px", fontSize: "12px", fontWeight: "700", letterSpacing: "0.05em", textTransform: "uppercase" as const, color: "#5c5a57", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
                   onMouseEnter={(e) => (e.currentTarget.style.color = "#0C57A8")}
                   onMouseLeave={(e) => (e.currentTarget.style.color = "#5c5a57")}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
-                  Kembali ke Karier
+                  {t.back}
                 </Link>
               </div>
             </div>
@@ -146,15 +186,15 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
               {!expired && karir.link_pendaftaran && (
                 <div style={{ backgroundColor: "#0d0d0d", borderRadius: "4px", padding: "22px", position: "relative", overflow: "hidden" }}>
                   <div style={{ position: "absolute", top: "-20px", right: "-20px", width: "80px", height: "80px", borderRadius: "50%", background: "radial-gradient(circle, rgba(12,87,168,0.25) 0%, transparent 70%)", pointerEvents: "none" }} />
-                  <h4 style={{ fontSize: "14px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "0 0 6px" }}>Tertarik Melamar?</h4>
+                  <h4 style={{ fontSize: "14px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "0 0 6px" }}>{t.interested}</h4>
                   <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", lineHeight: "1.6", margin: "0 0 16px" }}>
-                    Baca seluruh deskripsi dengan cermat sebelum mengirimkan lamaran.
+                    {t.interestedDesc}
                   </p>
                   <a href={karir.link_pendaftaran} target="_blank" rel="noopener noreferrer"
                     style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "11px 16px", backgroundColor: "#0C57A8", color: "#fff", textDecoration: "none", borderRadius: "3px", fontSize: "13px", fontWeight: "700", fontFamily: "var(--font-montserrat)", letterSpacing: "0.04em", transition: "background 0.2s" }}
                     onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0a4a8f")}
                     onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0C57A8")}>
-                    Daftar Sekarang
+                    {t.apply}
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                   </a>
                 </div>
@@ -163,12 +203,12 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
               {/* Info */}
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                 <div style={{ padding: "13px 18px", borderBottom: "3px solid #0d0d0d" }}>
-                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Info Lowongan</span>
+                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.info}</span>
                 </div>
                 <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: "0" }}>
                   {[
-                    { label: "Tanggal Dibuka", value: formatDate(karir.published_at), icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b6966" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
-                    ...(karir.expires_at ? [{ label: "Batas Pendaftaran", value: formatDate(karir.expires_at), highlight: expiring, icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={expiring ? "#d97706" : "#6b6966"} strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> }] : []),
+                    { label: t.openDate, value: formatDate(karir.published_at, locale), icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b6966" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
+                    ...(karir.expires_at ? [{ label: t.deadline, value: formatDate(karir.expires_at, locale), highlight: expiring, icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={expiring ? "#d97706" : "#6b6966"} strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> }] : []),
                   ].map((row, i) => (
                     <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 0", ...(i > 0 ? { borderTop: "1px solid #f0eeec" } : {}) }}>
                       <span style={{ flexShrink: 0, marginTop: "3px" }}>{row.icon}</span>
@@ -186,7 +226,7 @@ export default function KarirDetailClient({ karir }: { karir: Karir }) {
               {/* Warning */}
               <div style={{ backgroundColor: "#fffbeb", border: "1px solid #fbbf24", borderRadius: "4px", padding: "14px 16px" }}>
                 <p style={{ fontSize: "14px", color: "#92400e", lineHeight: "1.65", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-                  <strong>⚠ Peringatan:</strong> Wikimedia Indonesia tidak pernah meminta uang dalam proses rekrutmen. Laporkan ke{" "}
+                  <strong>{t.warning}</strong> {t.warningText}{" "}
                   <a href="mailto:lowongan@wikimedia.or.id" style={{ color: "#0C57A8", fontWeight: "600", textDecoration: "none" }}>
                     lowongan@wikimedia.or.id
                   </a>

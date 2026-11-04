@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import type { EventItem } from "@/app/acara/[slug]/page";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -10,7 +12,51 @@ type EventStatus = "berlangsung" | "mendatang" | "selesai";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const MONTHS_ID = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+// Teks antarmuka per bahasa (judul, deskripsi, & lokasi acara dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    status: { berlangsung: "● Sedang Berlangsung", mendatang: "Mendatang", selesai: "Telah Selesai" },
+    jenis: { daring: "Daring", luring: "Luring", hybrid: "Gabungan" } as Record<string, string>,
+    countdown: "⏱ Hitung Mundur",
+    units: ["Hari", "Jam", "Menit", "Detik"],
+    home: "Beranda",
+    events: "Acara",
+    detail: "Detail",
+    about: "◆ Tentang Acara",
+    links: "◆ Tautan Terkait",
+    back: "Kembali ke Daftar Acara",
+    info: "◆ Info Acara",
+    date: "Tanggal",
+    start: "Waktu Mulai",
+    end: "Waktu Selesai",
+    location: "Lokasi",
+    type: "Jenis",
+    statusTitle: "Status",
+    others: "◆ Acara Lainnya",
+    seeAll: "Lihat semua acara →",
+  },
+  en: {
+    status: { berlangsung: "● Happening Now", mendatang: "Upcoming", selesai: "Ended" },
+    jenis: { daring: "Online", luring: "In person", hybrid: "Hybrid" } as Record<string, string>,
+    countdown: "⏱ Countdown",
+    units: ["Days", "Hours", "Minutes", "Seconds"],
+    home: "Home",
+    events: "Events",
+    detail: "Details",
+    about: "◆ About the Event",
+    links: "◆ Related Links",
+    back: "Back to All Events",
+    info: "◆ Event Info",
+    date: "Date",
+    start: "Start Time",
+    end: "End Time",
+    location: "Location",
+    type: "Type",
+    statusTitle: "Status",
+    others: "◆ Other Events",
+    seeAll: "See all events →",
+  },
+};
 
 const getStatus = (ev: EventItem): EventStatus => {
   const now = new Date();
@@ -29,32 +75,33 @@ const wibParts = (dateStr: string) => {
   return { year: y, month: m - 1, date: day };
 };
 
-const formatTanggalLong = (mulai: string, selesai: string) => {
+const formatTanggalLong = (mulai: string, selesai: string, locale: Locale) => {
+  const loc = dateLocale(locale);
   const tMulai = new Date(mulai);
   const tSelesai = new Date(selesai);
   const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", timeZone: WIB };
   const mpM = wibParts(mulai);
   const mpS = wibParts(selesai);
   const sameDay = mpM.year === mpS.year && mpM.month === mpS.month && mpM.date === mpS.date;
-  if (sameDay) return tMulai.toLocaleDateString("id-ID", opts);
+  if (sameDay) return tMulai.toLocaleDateString(loc, opts);
   if (mpM.month === mpS.month && mpM.year === mpS.year)
-    return `${mpM.date}–${tSelesai.toLocaleDateString("id-ID", opts)}`;
-  return `${tMulai.toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: WIB })} – ${tSelesai.toLocaleDateString("id-ID", opts)}`;
+    return `${mpM.date}–${tSelesai.toLocaleDateString(loc, opts)}`;
+  return `${tMulai.toLocaleDateString(loc, { day: "numeric", month: "long", timeZone: WIB })} – ${tSelesai.toLocaleDateString(loc, opts)}`;
 };
 
-const formatTime = (dateStr: string) =>
-  new Date(dateStr).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB";
+const formatTime = (dateStr: string, locale: Locale) =>
+  new Date(dateStr).toLocaleTimeString(dateLocale(locale), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB";
 
 const statusCfg = {
-  berlangsung: { label: "● Sedang Berlangsung", color: "#16a34a", bg: "rgba(22,163,74,0.1)",  border: "#16a34a" },
-  mendatang:   { label: "Mendatang",            color: "#1e4d7b", bg: "rgba(30,77,123,0.1)",  border: "#1e4d7b" },
-  selesai:     { label: "Telah Selesai",         color: "#6b6966",  bg: "rgba(0,0,0,0.05)",    border: "#c5c3bf" },
+  berlangsung: { color: "#16a34a", bg: "rgba(22,163,74,0.1)",  border: "#16a34a" },
+  mendatang:   { color: "#1e4d7b", bg: "rgba(30,77,123,0.1)",  border: "#1e4d7b" },
+  selesai:     { color: "#6b6966",  bg: "rgba(0,0,0,0.05)",    border: "#c5c3bf" },
 };
 
-const jenisCfg: Record<string, { label: string; color: string; desc: string }> = {
-  daring: { label: "Daring",  color: "#2a6399", desc: "Kegiatan dilaksanakan secara online" },
-  luring: { label: "Luring",  color: "#784e14", desc: "Kegiatan dilaksanakan secara tatap muka" },
-  hybrid: { label: "Gabungan",  color: "#502878", desc: "Kombinasi daring dan tatap muka" },
+const jenisCfg: Record<string, { color: string }> = {
+  daring: { color: "#2a6399" },
+  luring: { color: "#784e14" },
+  hybrid: { color: "#502878" },
 };
 
 const normalizeUrl = (url: string) => {
@@ -66,6 +113,7 @@ const normalizeUrl = (url: string) => {
 // ─── Countdown ────────────────────────────────────────────────────────────────
 
 function Countdown({ targetDate }: { targetDate: string }) {
+  const t = TEXT[useLocale().locale];
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
@@ -86,13 +134,13 @@ function Countdown({ targetDate }: { targetDate: string }) {
 
   return (
     <div style={{ backgroundColor: "rgba(30,77,123,0.08)", border: "1px solid rgba(30,77,123,0.2)", borderRadius: "4px", padding: "16px 20px" }}>
-      <p style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#1e4d7b", fontFamily: "var(--font-montserrat)", margin: "0 0 12px" }}>⏱ Hitung Mundur</p>
+      <p style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#1e4d7b", fontFamily: "var(--font-montserrat)", margin: "0 0 12px" }}>{t.countdown}</p>
       <div style={{ display: "flex", gap: "8px", justifyContent: "center" }}>
         {[
-          { val: timeLeft.days,    label: "Hari" },
-          { val: timeLeft.hours,   label: "Jam" },
-          { val: timeLeft.minutes, label: "Menit" },
-          { val: timeLeft.seconds, label: "Detik" },
+          { val: timeLeft.days,    label: t.units[0] },
+          { val: timeLeft.hours,   label: t.units[1] },
+          { val: timeLeft.minutes, label: t.units[2] },
+          { val: timeLeft.seconds, label: t.units[3] },
         ].map(({ val, label }) => (
           <div key={label} style={{ flex: 1, textAlign: "center", backgroundColor: "#1e4d7b", borderRadius: "4px", padding: "10px 4px" }}>
             <div style={{ fontSize: "22px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", lineHeight: 1 }}>
@@ -115,9 +163,11 @@ export default function AcaraDetailClient({
   event: EventItem;
   otherEvents: EventItem[];
 }) {
+  const { locale, href } = useLocale();
+  const t      = TEXT[locale];
   const status = getStatus(event);
   const cfg    = statusCfg[status];
-  const jenis  = jenisCfg[event.jenis_acara] ?? { label: event.jenis_acara, color: "#5c5a57", desc: "" };
+  const jenis  = { color: jenisCfg[event.jenis_acara]?.color ?? "#5c5a57", label: t.jenis[event.jenis_acara] ?? event.jenis_acara };
 
   return (
     <>
@@ -138,15 +188,15 @@ export default function AcaraDetailClient({
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           {/* Breadcrumb */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "24px", flexWrap: "wrap" as const }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>Beranda</Link>
+              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>{t.home}</Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.2)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <Link href="/acara" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/acara")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>Acara</Link>
+              onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>{t.events}</Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.2)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#f5c842", fontFamily: "var(--font-montserrat)" }}>Detail</span>
+            <span style={{ fontSize: "11px", color: "#f5c842", fontFamily: "var(--font-montserrat)" }}>{t.detail}</span>
           </div>
 
           <h1 style={{ fontSize: "clamp(1.8rem, 3.5vw, 3rem)", fontWeight: "700", color: "#ffffff", fontFamily: "var(--font-montserrat)", margin: "0 0 16px", lineHeight: "1.2", maxWidth: "860px" }}>
@@ -157,11 +207,11 @@ export default function AcaraDetailClient({
           <div style={{ display: "flex", alignItems: "center", gap: "20px", flexWrap: "wrap" as const }}>
             <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "rgba(255,255,255,0.6)", fontFamily: "var(--font-montserrat)" }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              {formatTanggalLong(event.tanggal_mulai, event.tanggal_selesai)}
+              {formatTanggalLong(event.tanggal_mulai, event.tanggal_selesai, locale)}
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "rgba(255,255,255,0.6)", fontFamily: "var(--font-montserrat)" }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              {formatTime(event.tanggal_mulai)}
+              {formatTime(event.tanggal_mulai, locale)}
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "rgba(255,255,255,0.6)", fontFamily: "var(--font-montserrat)" }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -182,7 +232,7 @@ export default function AcaraDetailClient({
             <div>
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                 <div style={{ padding: "16px 24px", borderBottom: "3px solid #0d0d0d" }}>
-                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Tentang Acara</span>
+                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.about}</span>
                 </div>
                 <div style={{ padding: "28px 32px" }}>
                   <div style={{ fontSize: "15px", color: "#2c2c2c", fontFamily: "var(--font-montserrat)", lineHeight: "1.9", whiteSpace: "pre-line" as const }}>
@@ -195,7 +245,7 @@ export default function AcaraDetailClient({
               {event.links.length > 0 && (
                 <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden", marginTop: "20px" }}>
                   <div style={{ padding: "16px 24px", borderBottom: "3px solid #0d0d0d" }}>
-                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Tautan Terkait</span>
+                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.links}</span>
                   </div>
                   <div style={{ padding: "16px 24px", display: "flex", flexDirection: "column", gap: "8px" }}>
                     {event.links.map((l) => (
@@ -221,12 +271,12 @@ export default function AcaraDetailClient({
 
               {/* Back button */}
               <div style={{ marginTop: "24px" }}>
-                <Link href="/acara"
+                <Link href={href("/acara")}
                   style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "10px 20px", border: "1px solid #e5e2dd", borderRadius: "3px", backgroundColor: "#fff", color: "#3a3a3a", textDecoration: "none", fontSize: "12px", fontWeight: "600", fontFamily: "var(--font-montserrat)", transition: "all 0.2s" }}
                   onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#0C57A8"; (e.currentTarget as HTMLElement).style.color = "#0C57A8"; }}
                   onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#e5e2dd"; (e.currentTarget as HTMLElement).style.color = "#3a3a3a"; }}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
-                  Kembali ke Daftar Acara
+                  {t.back}
                 </Link>
               </div>
             </div>
@@ -237,33 +287,33 @@ export default function AcaraDetailClient({
               {/* Info card */}
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                 <div style={{ padding: "14px 18px", borderBottom: "3px solid #0d0d0d" }}>
-                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Info Acara</span>
+                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.info}</span>
                 </div>
                 <div style={{ padding: "0" }}>
                   {[
                     {
                       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
-                      label: "Tanggal",
-                      value: formatTanggalLong(event.tanggal_mulai, event.tanggal_selesai),
+                      label: t.date,
+                      value: formatTanggalLong(event.tanggal_mulai, event.tanggal_selesai, locale),
                     },
                     {
                       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
-                      label: "Waktu Mulai",
-                      value: formatTime(event.tanggal_mulai),
+                      label: t.start,
+                      value: formatTime(event.tanggal_mulai, locale),
                     },
                     {
                       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
-                      label: "Waktu Selesai",
-                      value: formatTime(event.tanggal_selesai),
+                      label: t.end,
+                      value: formatTime(event.tanggal_selesai, locale),
                     },
                     {
                       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>,
-                      label: "Lokasi",
+                      label: t.location,
                       value: event.lokasi,
                     },
                     {
                       icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>,
-                      label: "Jenis",
+                      label: t.type,
                       value: jenis.label,
                       extra: jenis.color,
                     },
@@ -279,9 +329,9 @@ export default function AcaraDetailClient({
 
                   {/* Status */}
                   <div style={{ padding: "14px 18px" }}>
-                    <div style={{ fontSize: "10px", fontWeight: "600", color: "#6b6966", textTransform: "uppercase" as const, letterSpacing: "0.06em", fontFamily: "var(--font-montserrat)", marginBottom: "8px" }}>Status</div>
+                    <div style={{ fontSize: "10px", fontWeight: "600", color: "#6b6966", textTransform: "uppercase" as const, letterSpacing: "0.06em", fontFamily: "var(--font-montserrat)", marginBottom: "8px" }}>{t.statusTitle}</div>
                     <span style={{ display: "inline-flex", alignItems: "center", fontSize: "12px", fontWeight: "700", color: cfg.color, backgroundColor: cfg.bg, padding: "5px 14px", borderRadius: "3px", fontFamily: "var(--font-montserrat)", border: `1px solid ${cfg.border}30` }}>
-                      {cfg.label}
+                      {t.status[status]}
                     </span>
                   </div>
                 </div>
@@ -296,25 +346,25 @@ export default function AcaraDetailClient({
               {otherEvents.length > 0 && (
                 <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                   <div style={{ padding: "14px 18px", borderBottom: "3px solid #0d0d0d" }}>
-                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Acara Lainnya</span>
+                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.others}</span>
                   </div>
                   <div style={{ padding: "8px 0" }}>
                     {otherEvents.map((ev) => {
                       const st = getStatus(ev);
                       const c = statusCfg[st];
                       return (
-                        <Link key={ev.id} href={`/acara/${ev.slug}`} style={{ textDecoration: "none" }}>
+                        <Link key={ev.id} href={href(`/acara/${ev.slug}`)} style={{ textDecoration: "none" }}>
                           <div style={{ padding: "10px 18px", borderLeft: "3px solid transparent", transition: "all 0.15s", cursor: "pointer" }}
                             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "rgba(12,87,168,0.04)"; (e.currentTarget as HTMLElement).style.borderLeftColor = "#0C57A8"; }}
                             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; (e.currentTarget as HTMLElement).style.borderLeftColor = "transparent"; }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "5px", marginBottom: "3px" }}>
-                              <span style={{ fontSize: "9px", fontWeight: "700", color: c.color, backgroundColor: c.bg, padding: "1px 6px", borderRadius: "2px", fontFamily: "var(--font-montserrat)" }}>{c.label}</span>
+                              <span style={{ fontSize: "9px", fontWeight: "700", color: c.color, backgroundColor: c.bg, padding: "1px 6px", borderRadius: "2px", fontFamily: "var(--font-montserrat)" }}>{t.status[st]}</span>
                             </div>
                             <div style={{ fontSize: "12px", fontWeight: "600", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", lineHeight: "1.4", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }}>
                               {ev.judul}
                             </div>
                             <div style={{ fontSize: "10px", color: "#6b6966", fontFamily: "var(--font-montserrat)", marginTop: "3px" }}>
-                              {new Date(ev.tanggal_mulai).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: WIB })}
+                              {new Date(ev.tanggal_mulai).toLocaleDateString(dateLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: WIB })}
                             </div>
                           </div>
                         </Link>
@@ -322,10 +372,10 @@ export default function AcaraDetailClient({
                     })}
                   </div>
                   <div style={{ padding: "10px 18px", borderTop: "1px solid #f0eeec" }}>
-                    <Link href="/acara" style={{ fontSize: "12px", fontWeight: "600", color: "#1e4d7b", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+                    <Link href={href("/acara")} style={{ fontSize: "12px", fontWeight: "600", color: "#1e4d7b", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
                       onMouseEnter={(e) => (e.currentTarget.style.color = "#0C57A8")}
                       onMouseLeave={(e) => (e.currentTarget.style.color = "#1e4d7b")}>
-                      Lihat semua acara →
+                      {t.seeAll}
                     </Link>
                   </div>
                 </div>

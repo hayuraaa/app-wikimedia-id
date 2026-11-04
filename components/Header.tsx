@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { type Locale, localeFromPath, localizeHref, translatePath } from "@/lib/i18n";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -19,35 +20,103 @@ type SearchResult = {
 
 // ─── Nav data ─────────────────────────────────────────────────────────────────
 
-const navItems = [
-  { label: "Beranda", href: "/" },
-  { label: "Program", href: "/program" },
-  { label: "Acara", href: "/acara" },
-  { label: "Donasi", href: "/donasi" },
-];
+type NavItem = { key: string; label: string; href: string };
 
-const publikasiItems = [
-  { label: "Rubrik", href: "/rubrik" },
-  { label: "Modul/Materi", href: "/media" },
-  { label: "Siaran Pers", href: "/ruang-pers" },
-  { label: "Laporan Tahunan", href: "/laporan-tahunan" },
-];
+// Di versi Inggris, tautan ke halaman yang belum punya versi Inggris tetap
+// mengarah ke halaman Indonesia (lihat ROUTE_PAIRS di lib/i18n.ts).
+const NAV: Record<Locale, {
+  navItems: NavItem[];
+  publikasiLabel: string;
+  publikasiItems: NavItem[];
+  moreLabel: string;
+  moreItems: NavItem[];
+  soon: string;
+  search: string;
+  searchPlaceholder: string;
+  searchPlaceholderShort: string;
+  noResults: string;
+  resultsFound: (n: number) => string;
+  enterHint: string;
+  menu: string;
+  language: string;
+}> = {
+  id: {
+    navItems: [
+      { key: "home", label: "Beranda", href: "/" },
+      { key: "program", label: "Program", href: "/program" },
+      { key: "acara", label: "Acara", href: "/acara" },
+      { key: "donasi", label: "Donasi", href: "/donasi" },
+    ],
+    publikasiLabel: "Publikasi",
+    publikasiItems: [
+      { key: "rubrik", label: "Rubrik", href: "/rubrik" },
+      { key: "media", label: "Modul/Materi", href: "/media" },
+      { key: "ruang-pers", label: "Siaran Pers", href: "/ruang-pers" },
+      { key: "laporan-tahunan", label: "Laporan Tahunan", href: "/laporan-tahunan" },
+    ],
+    moreLabel: "Lainnya",
+    moreItems: [
+      { key: "tentang", label: "Tentang", href: "/tentang" },
+      { key: "menjadi-anggota", label: "Menjadi Anggota", href: "/menjadi-anggota" },
+      { key: "karier", label: "Karier", href: "/karier" },
+      { key: "faq", label: "FAQ", href: "/faq" },
+      { key: "kontak", label: "Kontak", href: "/kontak" },
+    ],
+    soon: "Segera",
+    search: "Cari",
+    searchPlaceholder: "Cari artikel, acara, FAQ...",
+    searchPlaceholderShort: "Cari...",
+    noResults: "Tidak ada hasil untuk",
+    resultsFound: (n) => `${n} hasil ditemukan`,
+    enterHint: "Enter untuk cari semua",
+    menu: "Menu",
+    language: "Bahasa",
+  },
+  en: {
+    navItems: [
+      { key: "home", label: "Home", href: "/en" },
+      { key: "program", label: "Programs", href: "/en/programs" },
+      { key: "acara", label: "Events", href: "/en/events" },
+      { key: "donasi", label: "Donate", href: "/en/donate" },
+    ],
+    publikasiLabel: "Publications",
+    publikasiItems: [
+      { key: "rubrik", label: "Articles", href: "/en/articles" },
+      { key: "media", label: "Learning Materials", href: "/en/materials" },
+      { key: "ruang-pers", label: "Press Releases", href: "/en/press" },
+      { key: "laporan-tahunan", label: "Annual Reports", href: "/en/annual-reports" },
+    ],
+    moreLabel: "More",
+    moreItems: [
+      { key: "tentang", label: "About", href: "/en/about" },
+      { key: "menjadi-anggota", label: "Become a Member", href: "/en/become-a-member" },
+      { key: "karier", label: "Careers", href: "/en/careers" },
+      { key: "faq", label: "FAQ", href: "/en/faq" },
+      { key: "kontak", label: "Contact", href: "/en/contact" },
+    ],
+    soon: "Soon",
+    search: "Search",
+    searchPlaceholder: "Search articles, events, FAQ...",
+    searchPlaceholderShort: "Search...",
+    noResults: "No results for",
+    resultsFound: (n) => `${n} result${n === 1 ? "" : "s"} found`,
+    enterHint: "Press Enter to see all",
+    menu: "Menu",
+    language: "Language",
+  },
+};
 
-const moreItems = [
-  { label: "Tentang", href: "/tentang" },
-  { label: "Menjadi Anggota", href: "/menjadi-anggota" },
-  { label: "Karier", href: "/karier" },
-  { label: "FAQ", href: "/faq" },
-  { label: "Kontak", href: "/kontak" },
-];
+// Tautan dari versi Inggris ke halaman yang hanya berbahasa Indonesia
+const isIndonesianOnly = (locale: Locale, href: string) =>
+  locale === "en" && localeFromPath(href) === "id";
 
 const BASE = "https://dashboard.wikimedia.or.id/api/v1";
 
-const TYPE_META: Record<SearchResult["type"], { label: string; color: string; bg: string; href: (slug: string) => string }> = {
-  artikel:    { label: "Artikel",    color: "#1e4d7b", bg: "rgba(30,77,123,0.08)",   href: (s) => `/rubrik/${s}` },
-  acara:      { label: "Acara",      color: "#16a34a", bg: "rgba(22,163,74,0.08)",   href: (s) => `/acara/${s}` },
-  faq:        { label: "FAQ",        color: "#7c3aed", bg: "rgba(124,58,237,0.08)",  href: (s) => `/faq#${s}` },
-  "ruang-pers": { label: "Siaran Pers", color: "#b45309", bg: "rgba(180,83,9,0.08)", href: (s) => `/ruang-pers/${s}` },
+const TYPE_META: Record<SearchResult["type"], { label: string; labelEn: string; color: string; bg: string; href: (slug: string) => string }> = {
+  artikel:    { label: "Artikel",    labelEn: "Article", color: "#1e4d7b", bg: "rgba(30,77,123,0.08)",   href: (s) => `/rubrik/${s}` },
+  acara:      { label: "Acara",      labelEn: "Event", color: "#16a34a", bg: "rgba(22,163,74,0.08)",   href: (s) => `/acara/${s}` },
+  faq:        { label: "FAQ",        labelEn: "FAQ", color: "#7c3aed", bg: "rgba(124,58,237,0.08)",  href: (s) => `/faq#${s}` },
+  "ruang-pers": { label: "Siaran Pers", labelEn: "Press Release", color: "#b45309", bg: "rgba(180,83,9,0.08)", href: (s) => `/ruang-pers/${s}` },
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -68,12 +137,14 @@ function useDebounce<T>(value: T, delay: number): T {
 // ─── Search Dropdown ──────────────────────────────────────────────────────────
 
 function SearchDropdown({
+  locale,
   query,
   results,
   loading,
   onClose,
   onNavigate,
 }: {
+  locale: Locale;
   query: string;
   results: SearchResult[];
   loading: boolean;
@@ -81,6 +152,7 @@ function SearchDropdown({
   onNavigate: (href: string) => void;
 }) {
   if (!query.trim()) return null;
+  const t = NAV[locale];
 
   const grouped = results.reduce<Record<string, SearchResult[]>>((acc, r) => {
     if (!acc[r.type]) acc[r.type] = [];
@@ -123,7 +195,7 @@ function SearchDropdown({
         <div style={{ padding: "32px 20px", textAlign: "center" }}>
           <div style={{ fontSize: "28px", marginBottom: "8px", opacity: 0.25 }}>🔍</div>
           <p style={{ fontSize: "14px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-            Tidak ada hasil untuk <strong style={{ color: "#0d0d0d" }}>"{query}"</strong>
+            {t.noResults} <strong style={{ color: "#0d0d0d" }}>"{query}"</strong>
           </p>
         </div>
       ) : (
@@ -148,7 +220,7 @@ function SearchDropdown({
                     padding: "2px 7px", borderRadius: "2px",
                     fontFamily: "var(--font-montserrat)",
                   }}>
-                    {meta.label}
+                    {locale === "en" ? meta.labelEn : meta.label}
                   </span>
                   <span style={{ fontSize: "10px", color: "#c5c3bf", fontFamily: "var(--font-montserrat)" }}>
                     {items.length} hasil
@@ -159,7 +231,7 @@ function SearchDropdown({
                 {items.map((item) => (
                   <button
                     key={`${item.type}-${item.id}`}
-                    onClick={() => { onNavigate(meta.href(item.slug)); onClose(); }}
+                    onClick={() => { onNavigate(localizeHref(meta.href(item.slug), locale)); onClose(); }}
                     style={{
                       width: "100%",
                       display: "flex",
@@ -234,15 +306,59 @@ function SearchDropdown({
             justifyContent: "space-between",
           }}>
             <span style={{ fontSize: "11px", color: "#c5c3bf", fontFamily: "var(--font-montserrat)" }}>
-              {results.length} hasil ditemukan
+              {t.resultsFound(results.length)}
             </span>
             <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
-              Enter untuk cari semua
+              {t.enterHint}
             </span>
           </div>
         </>
       )}
     </div>
+  );
+}
+
+// ─── Language switch & badge ──────────────────────────────────────────────────
+
+function LanguageSwitch({
+  locale,
+  pathname,
+  className,
+  onNavigate,
+}: {
+  locale: Locale;
+  pathname: string;
+  className?: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <div role="group" className={`lang-switch ${className ?? ""}`} aria-label={NAV[locale].language}>
+      {(["id", "en"] as const).map((l) => (
+        <Link
+          key={l}
+          href={translatePath(pathname, l)}
+          hrefLang={l}
+          lang={l}
+          aria-current={l === locale ? "true" : undefined}
+          onClick={onNavigate}
+          className={l === locale ? "lang-switch-active" : undefined}
+        >
+          {l.toUpperCase()}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function IdBadge() {
+  return (
+    <span
+      title="Bahasa Indonesia"
+      lang="id"
+      style={{ fontSize: "9px", marginLeft: "6px", color: "#0C57A8", backgroundColor: "rgba(12,87,168,0.08)", padding: "2px 5px", borderRadius: "2px", fontWeight: "700", letterSpacing: "0.05em", verticalAlign: "middle" }}
+    >
+      ID
+    </span>
   );
 }
 
@@ -256,16 +372,20 @@ export default function Header() {
   const [results, setResults]       = useState<SearchResult[]>([]);
   const [searching, setSearching]   = useState(false);
 
-  const pathname  = usePathname();
+  const pathname  = usePathname() ?? "/";
   const router    = useRouter();
+  const locale    = localeFromPath(pathname);
+  const t         = NAV[locale];
+  const { navItems, publikasiItems, moreItems } = t;
+  const homeHref  = locale === "en" ? "/en" : "/";
   const inputRef  = useRef<HTMLInputElement>(null);
   const wrapRef   = useRef<HTMLDivElement>(null);
   const debounced = useDebounce(searchQuery, 320);
 
   const activeItem =
     navItems.find((item) =>
-      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-    )?.label ?? "";
+      item.key === "home" ? pathname === item.href : pathname.startsWith(item.href)
+    )?.key ?? "";
 
   const isPublikasiActive = publikasiItems.some(
     (item) => item.href !== "#" && pathname.startsWith(item.href)
@@ -364,7 +484,7 @@ export default function Header() {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && searchQuery.trim()) {
       setSearchOpen(false);
-      router.push(`/cari?q=${encodeURIComponent(searchQuery.trim())}`);
+      router.push(localizeHref(`/cari?q=${encodeURIComponent(searchQuery.trim())}`, locale));
     }
   };
 
@@ -383,7 +503,7 @@ export default function Header() {
       <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: "68px" }}>
 
         {/* Logo */}
-        <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none", flexShrink: 0 }}>
+        <Link href={homeHref} style={{ display: "flex", alignItems: "center", textDecoration: "none", flexShrink: 0 }}>
           <div style={{ position: "relative", height: "40px", width: "190px" }}>
             <Image
               src="/Logo_WMID_2018_Mendatar.png"
@@ -408,17 +528,17 @@ export default function Header() {
           className="hidden-mobile"
         >
           {/* Beranda */}
-          <Link href="/" style={{
+          <Link href={homeHref} style={{
             padding: "8px 14px", fontSize: "14px", fontWeight: "600",
             letterSpacing: "0.03em", textTransform: "uppercase", textDecoration: "none",
-            color: activeItem === "Beranda" ? "#0C57A8" : "#3a3a3a",
-            borderBottom: activeItem === "Beranda" ? "2px solid #0C57A8" : "2px solid transparent",
+            color: activeItem === "home" ? "#0C57A8" : "#3a3a3a",
+            borderBottom: activeItem === "home" ? "2px solid #0C57A8" : "2px solid transparent",
             transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
           }}
-            onMouseEnter={(e) => { if (activeItem !== "Beranda") e.currentTarget.style.color = "#0C57A8"; }}
-            onMouseLeave={(e) => { if (activeItem !== "Beranda") e.currentTarget.style.color = "#3a3a3a"; }}
+            onMouseEnter={(e) => { if (activeItem !== "home") e.currentTarget.style.color = "#0C57A8"; }}
+            onMouseLeave={(e) => { if (activeItem !== "home") e.currentTarget.style.color = "#3a3a3a"; }}
           >
-            Beranda
+            {navItems[0].label}
           </Link>
 
           {/* Dropdown Publikasi */}
@@ -432,7 +552,7 @@ export default function Header() {
               cursor: "pointer", transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
               display: "flex", alignItems: "center", gap: "5px",
             }}>
-              Publikasi
+              {t.publikasiLabel}
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <div className="publikasi-menu" style={{
@@ -451,11 +571,11 @@ export default function Header() {
                   const isDisabled = item.href === "#";
                   return (
                     <Link
-                      key={item.label}
+                      key={item.key}
                       href={item.href}
                       onClick={isDisabled ? (e) => e.preventDefault() : undefined}
                       style={{
-                        display: "block", padding: "10px 16px", fontSize: "14px", fontWeight: "500",
+                        display: "block", padding: "10px 16px", fontSize: "14px", fontWeight: "500", whiteSpace: "nowrap",
                         color: isActive ? "#0C57A8" : isDisabled ? "#b0aeab" : "#3a3a3a",
                         textDecoration: "none", fontFamily: "var(--font-montserrat)",
                         borderBottom: idx < publikasiItems.length - 1 ? "1px solid #f5f4f2" : "none",
@@ -467,8 +587,9 @@ export default function Header() {
                     >
                       {item.label}
                       {isDisabled && (
-                        <span style={{ fontSize: "9px", marginLeft: "6px", color: "#c5c3bf", fontWeight: "600", letterSpacing: "0.05em", textTransform: "uppercase" }}>Segera</span>
+                        <span style={{ fontSize: "9px", marginLeft: "6px", color: "#c5c3bf", fontWeight: "600", letterSpacing: "0.05em", textTransform: "uppercase" }}>{t.soon}</span>
                       )}
+                      {isIndonesianOnly(locale, item.href) && <IdBadge />}
                     </Link>
                   );
                 })}
@@ -477,16 +598,16 @@ export default function Header() {
           </div>
 
           {/* Nav items lainnya (kecuali Beranda) */}
-          {navItems.filter(i => i.label !== "Beranda").map((item) => (
-            <Link key={item.label} href={item.href} style={{
+          {navItems.filter(i => i.key !== "home").map((item) => (
+            <Link key={item.key} href={item.href} style={{
               padding: "8px 14px", fontSize: "14px", fontWeight: "600",
               letterSpacing: "0.03em", textTransform: "uppercase", textDecoration: "none",
-              color: activeItem === item.label ? "#0C57A8" : "#3a3a3a",
-              borderBottom: activeItem === item.label ? "2px solid #0C57A8" : "2px solid transparent",
+              color: activeItem === item.key ? "#0C57A8" : "#3a3a3a",
+              borderBottom: activeItem === item.key ? "2px solid #0C57A8" : "2px solid transparent",
               transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
             }}
-              onMouseEnter={(e) => { if (activeItem !== item.label) e.currentTarget.style.color = "#0C57A8"; }}
-              onMouseLeave={(e) => { if (activeItem !== item.label) e.currentTarget.style.color = "#3a3a3a"; }}
+              onMouseEnter={(e) => { if (activeItem !== item.key) e.currentTarget.style.color = "#0C57A8"; }}
+              onMouseLeave={(e) => { if (activeItem !== item.key) e.currentTarget.style.color = "#3a3a3a"; }}
             >
               {item.label}
             </Link>
@@ -501,7 +622,7 @@ export default function Header() {
               cursor: "pointer", transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
               display: "flex", alignItems: "center", gap: "5px",
             }}>
-              Lainnya
+              {t.moreLabel}
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <div className="more-menu" style={{
@@ -516,8 +637,8 @@ export default function Header() {
               }}>
                 <div style={{ height: "3px", background: "linear-gradient(90deg, #0C57A8, #1e4d7b)" }} />
                 {moreItems.map((item, idx) => (
-                  <Link key={item.label} href={item.href} style={{
-                    display: "block", padding: "10px 16px", fontSize: "14px", fontWeight: "500",
+                  <Link key={item.key} href={item.href} style={{
+                    display: "block", padding: "10px 16px", fontSize: "14px", fontWeight: "500", whiteSpace: "nowrap",
                     color: "#3a3a3a", textDecoration: "none", fontFamily: "var(--font-montserrat)",
                     borderBottom: idx < moreItems.length - 1 ? "1px solid #f5f4f2" : "none",
                     transition: "all 0.15s",
@@ -526,6 +647,7 @@ export default function Header() {
                     onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; e.currentTarget.style.color = "#3a3a3a"; e.currentTarget.style.paddingLeft = "16px"; }}
                   >
                     {item.label}
+                    {isIndonesianOnly(locale, item.href) && <IdBadge />}
                   </Link>
                 ))}
               </div>
@@ -553,8 +675,8 @@ export default function Header() {
             }}>
               {/* Search icon / submit button */}
               <button
-                onClick={() => searchOpen ? (searchQuery.trim() ? router.push(`/cari?q=${encodeURIComponent(searchQuery)}`) : setSearchOpen(false)) : setSearchOpen(true)}
-                aria-label="Cari"
+                onClick={() => searchOpen ? (searchQuery.trim() ? router.push(localizeHref(`/cari?q=${encodeURIComponent(searchQuery)}`, locale)) : setSearchOpen(false)) : setSearchOpen(true)}
+                aria-label={t.search}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "center",
                   width: "36px", height: "36px", flexShrink: 0,
@@ -576,7 +698,7 @@ export default function Header() {
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="Cari artikel, acara, FAQ..."
+                placeholder={t.searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -614,6 +736,7 @@ export default function Header() {
             {/* Dropdown results */}
             {searchOpen && (
               <SearchDropdown
+                locale={locale}
                 query={searchQuery}
                 results={results}
                 loading={searching && searchQuery.length >= 2}
@@ -623,9 +746,11 @@ export default function Header() {
             )}
           </div>
 
+          <LanguageSwitch locale={locale} pathname={pathname} className="hidden-mobile" />
+
           {/* Hamburger */}
           <button
-            aria-label="Menu" onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={t.menu} onClick={() => setMenuOpen(!menuOpen)}
             className="show-mobile"
             style={{ display: "none", flexDirection: "column", gap: "5px", background: "transparent", border: "none", cursor: "pointer", padding: "4px" }}
           >
@@ -647,23 +772,29 @@ export default function Header() {
         <div style={{ padding: "12px 16px 8px", borderBottom: "1px solid #f5f4f2" }}>
           <div style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid #e5e2dd" }}>
             <input
-              type="text" placeholder="Cari..."
+              type="text" placeholder={t.searchPlaceholderShort}
               style={{ flex: 1, padding: "10px 14px", fontSize: "14px", border: "none", outline: "none", fontFamily: "var(--font-montserrat)", color: "#0d0d0d" }}
-              onKeyDown={(e) => { if (e.key === "Enter") { const v = (e.target as HTMLInputElement).value.trim(); if (v) { setMenuOpen(false); router.push(`/cari?q=${encodeURIComponent(v)}`); } } }}
+              onKeyDown={(e) => { if (e.key === "Enter") { const v = (e.target as HTMLInputElement).value.trim(); if (v) { setMenuOpen(false); router.push(localizeHref(`/cari?q=${encodeURIComponent(v)}`, locale)); } } }}
             />
-            <button aria-label="Cari" style={{ padding: "10px 14px", backgroundColor: "#0C57A8", border: "none", color: "#fff", cursor: "pointer" }}>
+            <button aria-label={t.search} style={{ padding: "10px 14px", backgroundColor: "#0C57A8", border: "none", color: "#fff", cursor: "pointer" }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             </button>
           </div>
         </div>
 
         <nav style={{ padding: "8px 0 16px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 24px 8px" }}>
+            <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase", color: "#b0aeab", fontFamily: "var(--font-montserrat)" }}>
+              {t.language}
+            </span>
+            <LanguageSwitch locale={locale} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+          </div>
           {navItems.map((item) => (
-            <Link key={item.label} href={item.href} onClick={() => setMenuOpen(false)} style={{
+            <Link key={item.key} href={item.href} onClick={() => setMenuOpen(false)} style={{
               display: "block", padding: "12px 24px", fontSize: "14px", fontWeight: "600",
               letterSpacing: "0.04em", textTransform: "uppercase", textDecoration: "none",
-              color: activeItem === item.label ? "#0C57A8" : "#3a3a3a",
-              borderLeft: activeItem === item.label ? "3px solid #0C57A8" : "3px solid transparent",
+              color: activeItem === item.key ? "#0C57A8" : "#3a3a3a",
+              borderLeft: activeItem === item.key ? "3px solid #0C57A8" : "3px solid transparent",
               transition: "all 0.2s",
             }}>
               {item.label}
@@ -672,14 +803,14 @@ export default function Header() {
 
           {/* Publikasi section */}
           <div style={{ padding: "10px 24px 4px", fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase", color: "#b0aeab", fontFamily: "var(--font-montserrat)" }}>
-            Publikasi
+            {t.publikasiLabel}
           </div>
           {publikasiItems.map((item) => {
             const isActive = item.href !== "#" && pathname.startsWith(item.href);
             const isDisabled = item.href === "#";
             return (
               <Link
-                key={item.label}
+                key={item.key}
                 href={item.href}
                 onClick={isDisabled ? (e) => e.preventDefault() : () => setMenuOpen(false)}
                 style={{
@@ -694,20 +825,22 @@ export default function Header() {
               >
                 {item.label}
                 {isDisabled && (
-                  <span style={{ fontSize: "9px", color: "#c5c3bf", fontWeight: "600", letterSpacing: "0.05em", textTransform: "uppercase" }}>Segera</span>
+                  <span style={{ fontSize: "9px", color: "#c5c3bf", fontWeight: "600", letterSpacing: "0.05em", textTransform: "uppercase" }}>{t.soon}</span>
                 )}
+                {isIndonesianOnly(locale, item.href) && <IdBadge />}
               </Link>
             );
           })}
 
           <div style={{ margin: "8px 24px", borderTop: "1px solid #f0eeec" }} />
           {moreItems.map((item) => (
-            <Link key={item.label} href={item.href} onClick={() => setMenuOpen(false)} style={{
+            <Link key={item.key} href={item.href} onClick={() => setMenuOpen(false)} style={{
               display: "block", padding: "10px 24px", fontSize: "14px", fontWeight: "500",
               textDecoration: "none", color: "#5c5a57", borderLeft: "3px solid transparent",
               transition: "all 0.2s", fontFamily: "var(--font-montserrat)",
             }}>
               {item.label}
+              {isIndonesianOnly(locale, item.href) && <IdBadge />}
             </Link>
           ))}
         </nav>
@@ -738,6 +871,30 @@ export default function Header() {
         }
         .publikasi-dropdown:hover .publikasi-btn {
           color: #0C57A8 !important;
+        }
+        .lang-switch {
+          display: flex;
+          align-items: center;
+          border: 1px solid #e5e7eb;
+          border-radius: 3px;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .lang-switch a {
+          padding: 6px 9px;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          color: #6b7280;
+          text-decoration: none;
+          font-family: var(--font-montserrat);
+          transition: background 0.2s, color 0.2s;
+        }
+        .lang-switch a + a { border-left: 1px solid #e5e7eb; }
+        .lang-switch a:hover { color: #0C57A8; }
+        .lang-switch a.lang-switch-active {
+          background: #0C57A8;
+          color: #fff;
         }
         @keyframes searchDropIn {
           from { opacity: 0; transform: translateY(-6px); }

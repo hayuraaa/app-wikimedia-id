@@ -5,6 +5,38 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import type { Author, Article, Meta } from "@/app/rubrik/author/[slug]/page";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
+
+// Teks antarmuka per bahasa (nama, bio, & artikel penulis dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    home: "Beranda",
+    articles: "Rubrik",
+    author: "Penulis",
+    page: (n: number) => `Halaman ${n}`,
+    written: (n: string) => `${n} artikel ditulis`,
+    pageOf: (c: number, l: number) => ` · Halaman ${c} dari ${l}`,
+    works: "◆ Karya",
+    by: (name: string) => `Artikel oleh ${name}`,
+    count: (n: string) => `${n} artikel`,
+    empty: "Penulis ini belum memiliki artikel yang dipublikasikan.",
+    seeAll: "Lihat Semua Artikel",
+  },
+  en: {
+    home: "Home",
+    articles: "Articles",
+    author: "Author",
+    page: (n: number) => `Page ${n}`,
+    written: (n: string) => `${n} article${n === "1" ? "" : "s"} written`,
+    pageOf: (c: number, l: number) => ` · Page ${c} of ${l}`,
+    works: "◆ Works",
+    by: (name: string) => `Articles by ${name}`,
+    count: (n: string) => `${n} article${n === "1" ? "" : "s"}`,
+    empty: "This author has no published articles yet.",
+    seeAll: "See All Articles",
+  },
+};
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -21,8 +53,8 @@ const formatCategory = (cat: string) => {
     .join(" ");
 };
 
-const formatDateShort = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString("id-ID", {
+const formatDateShort = (dateStr: string, locale: Locale) =>
+  new Date(dateStr).toLocaleDateString(dateLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -33,8 +65,9 @@ const formatDateShort = (dateStr: string) =>
 
 function ArticleCard({ article }: { article: Article }) {
   const router = useRouter();
+  const { locale, href } = useLocale();
   return (
-    <Link href={`/rubrik/${article.slug}`} style={{ textDecoration: "none", display: "block", height: "100%" }}>
+    <Link href={href(`/rubrik/${article.slug}`)} style={{ textDecoration: "none", display: "block", height: "100%" }}>
       <article
         className="card-glow"
         style={{
@@ -71,7 +104,7 @@ function ArticleCard({ article }: { article: Article }) {
                 {article.categories.map((cat) => (
                   <span
                     key={cat}
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(`/rubrik/kategori/${cat}`); }}
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(href(`/rubrik/kategori/${cat}`)); }}
                     style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.04em", color: "#1e4d7b", backgroundColor: "rgba(30,77,123,0.08)", padding: "2px 8px", borderRadius: "2px", fontFamily: "var(--font-montserrat)", cursor: "pointer", transition: "all 0.15s" }}
                     onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "rgba(30,77,123,0.18)"; e.currentTarget.style.color = "#0d2a4d"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "rgba(30,77,123,0.08)"; e.currentTarget.style.color = "#1e4d7b"; }}
@@ -82,7 +115,7 @@ function ArticleCard({ article }: { article: Article }) {
               </div>
             ) : <span style={{ flex: 1 }} />}
             <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)", whiteSpace: "nowrap" as const, flexShrink: 0 }}>
-              {formatDateShort(article.published_at)}
+              {formatDateShort(article.published_at, locale)}
             </span>
           </div>
           <h3 style={{ fontSize: "15px", fontWeight: "600", color: "#0d0d0d", lineHeight: "1.5", fontFamily: "var(--font-montserrat)", margin: 0 }}>
@@ -97,7 +130,7 @@ function ArticleCard({ article }: { article: Article }) {
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              {article.views.toLocaleString("id-ID")}
+              {article.views.toLocaleString(dateLocale(locale))}
             </span>
           </div>
         </div>
@@ -196,6 +229,9 @@ export default function AuthorClient({
   initialMeta: Meta | null;
 }) {
   const router = useRouter();
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
+  const loc = dateLocale(locale);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -256,25 +292,25 @@ export default function AuthorClient({
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           {/* Breadcrumb */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "32px", flexWrap: "wrap" as const }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.35)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.35)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.75)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.35)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.2)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <Link href="/rubrik" style={{ fontSize: "11px", color: "rgba(255,255,255,0.35)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/rubrik")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.35)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.75)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.35)")}>
-              Rubrik
+              {t.articles}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.2)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Penulis</span>
+            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{t.author}</span>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.2)", fontFamily: "var(--font-montserrat)" }}>/</span>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-montserrat)" }}>{authorName}</span>
             {pageFromUrl > 1 && (
               <>
                 <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.2)", fontFamily: "var(--font-montserrat)" }}>/</span>
-                <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.5)", fontFamily: "var(--font-montserrat)" }}>Halaman {pageFromUrl}</span>
+                <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.5)", fontFamily: "var(--font-montserrat)" }}>{t.page(pageFromUrl)}</span>
               </>
             )}
           </div>
@@ -297,8 +333,8 @@ export default function AuthorClient({
               )}
               {meta && (
                 <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.35)", fontFamily: "var(--font-source-serif)", margin: author?.bio ? "6px 0 0" : "0" }}>
-                  {meta.total.toLocaleString("id-ID")} artikel ditulis
-                  {meta.last_page > 1 && ` · Halaman ${pageFromUrl} dari ${meta.last_page}`}
+                  {t.written(meta.total.toLocaleString(loc))}
+                  {meta.last_page > 1 && t.pageOf(pageFromUrl, meta.last_page)}
                 </p>
               )}
             </div>
@@ -314,14 +350,14 @@ export default function AuthorClient({
           {/* Section header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "24px", paddingBottom: "12px", borderBottom: "3px solid #0d0d0d" }}>
             <div>
-              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Karya</span>
+              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.works}</span>
               <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "2px", marginBottom: 0 }}>
-                Artikel oleh {authorName}
+                {t.by(authorName)}
               </h2>
             </div>
             {meta && (
               <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
-                {meta.total.toLocaleString("id-ID")} artikel
+                {t.count(meta.total.toLocaleString(loc))}
               </span>
             )}
           </div>
@@ -335,10 +371,10 @@ export default function AuthorClient({
             <div style={{ padding: "60px 24px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
               <span style={{ fontSize: "40px", opacity: 0.2 }}>📝</span>
               <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>
-                Penulis ini belum memiliki artikel yang dipublikasikan.
+                {t.empty}
               </p>
-              <Link href="/rubrik" style={{ display: "inline-flex", marginTop: "16px", padding: "8px 20px", backgroundColor: "#0C57A8", color: "#fff", textDecoration: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)" }}>
-                Lihat Semua Artikel
+              <Link href={href("/rubrik")} style={{ display: "inline-flex", marginTop: "16px", padding: "8px 20px", backgroundColor: "#0C57A8", color: "#fff", textDecoration: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)" }}>
+                {t.seeAll}
               </Link>
             </div>
           ) : (

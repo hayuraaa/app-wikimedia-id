@@ -1,29 +1,76 @@
-// ✅ SERVER COMPONENT — hapus "use client"
-// Hover effects pindah ke CSS class, tidak butuh JS
+"use client";
+// Client component hanya untuk membaca bahasa dari URL (usePathname).
+// Hover effects tetap lewat CSS class.
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { type Locale, localeFromPath } from "@/lib/i18n";
 
-const footerLinks = {
-  "LAINNYA": [
-    { label: "Donasi", href: "/donasi" },
-    { label: "Acara", href: "/acara" },
-    { label: "Karier", href: "/karier" },
-    { label: "Kontak", href: "/kontak" },
-  ],
-  Program: [
-    { label: "Pendidikan", href: "https://pendidikan.wikimedia.or.id" },
-    { label: "Data, Sains dan Teknologi", href: "https://datatek.wikimedia.or.id" },
-    { label: "Kebudayaan", href: "https://kebudayaan.wikimedia.or.id" },
-    { label: "Komunitas", href: "https://komunitas.wikimedia.or.id" },
-  ],
-  Informasi: [
-    { label: "Menjadi Anggota", href: "/menjadi-anggota" },
-    { label: "Menjadi Sukarelawan", href: "/menjadi-sukarelawan" },
-    { label: "Kebijakan Privasi", href: "/kebijakan-privasi" },
-    { label: "Syarat Penggunaan", href: "/syarat-penggunaan" },
-    { label: "FAQ", href: "/faq" },
-  ],
+type FooterLink = { label: string; href: string };
+
+const TEXT: Record<Locale, {
+  columns: [title: string, links: FooterLink[]][];
+  socialNote: string;
+  copyright: string;
+  license: string;
+  licenseSuffix: string;
+}> = {
+  id: {
+    columns: [
+      ["LAINNYA", [
+        { label: "Donasi", href: "/donasi" },
+        { label: "Acara", href: "/acara" },
+        { label: "Karier", href: "/karier" },
+        { label: "Kontak", href: "/kontak" },
+      ]],
+      ["Program", [
+        { label: "Pendidikan", href: "https://pendidikan.wikimedia.or.id" },
+        { label: "Data, Sains dan Teknologi", href: "https://datatek.wikimedia.or.id" },
+        { label: "Kebudayaan", href: "https://kebudayaan.wikimedia.or.id" },
+        { label: "Komunitas", href: "https://komunitas.wikimedia.or.id" },
+      ]],
+      ["Informasi", [
+        { label: "Menjadi Anggota", href: "/menjadi-anggota" },
+        { label: "Menjadi Sukarelawan", href: "/menjadi-sukarelawan" },
+        { label: "Kebijakan Privasi", href: "/kebijakan-privasi" },
+        { label: "Syarat Penggunaan", href: "/syarat-penggunaan" },
+        { label: "FAQ", href: "/faq" },
+      ]],
+    ],
+    socialNote: "Media sosial selain yang tercantum di atas tidak dikelola oleh Wikimedia Indonesia.",
+    copyright: "Wikimedia Indonesia. Semua konten situs ini dirilis di bawah",
+    license: "Lisensi Creative Commons Attribution-ShareAlike",
+    licenseSuffix: "kecuali dinyatakan lain.",
+  },
+  en: {
+    columns: [
+      ["MORE", [
+        { label: "About Us", href: "/en/about" },
+        { label: "Donate", href: "/en/donate" },
+        { label: "Events", href: "/en/events" },
+        { label: "Careers", href: "/en/careers" },
+        { label: "Contact", href: "/en/contact" },
+      ]],
+      ["Programs", [
+        { label: "Education", href: "https://pendidikan.wikimedia.or.id" },
+        { label: "Data, Science and Technology", href: "https://datatek.wikimedia.or.id" },
+        { label: "Culture", href: "https://kebudayaan.wikimedia.or.id" },
+        { label: "Community", href: "https://komunitas.wikimedia.or.id" },
+      ]],
+      ["Information", [
+        { label: "Become a Member", href: "/en/become-a-member" },
+        { label: "Volunteer", href: "/en/volunteer" },
+        { label: "Privacy Policy", href: "/kebijakan-privasi" },
+        { label: "Terms of Use", href: "/syarat-penggunaan" },
+        { label: "FAQ", href: "/en/faq" },
+      ]],
+    ],
+    socialNote: "Social media accounts other than those listed above are not managed by Wikimedia Indonesia.",
+    copyright: "Wikimedia Indonesia. All content on this site is released under the",
+    license: "Creative Commons Attribution-ShareAlike License",
+    licenseSuffix: "unless otherwise stated.",
+  },
 };
 
 const socialLinks = [
@@ -85,6 +132,7 @@ const socialLinks = [
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const t = TEXT[localeFromPath(usePathname())];
 
   return (
     <footer style={{ backgroundColor: "#0C57A8", color: "#f8f8f6" }}>
@@ -187,13 +235,12 @@ export default function Footer() {
                 maxWidth: "260px",
               }}
             >
-              Media sosial selain yang tercantum di atas tidak dikelola oleh
-              Wikimedia Indonesia.
+              {t.socialNote}
             </p>
           </div>
 
           {/* Nav columns */}
-          {Object.entries(footerLinks).map(([title, links]) => (
+          {t.columns.map(([title, links]) => (
             <div key={title}>
               <p
                 style={{
@@ -265,17 +312,16 @@ export default function Footer() {
               margin: 0,
             }}
           >
-            © {currentYear} Wikimedia Indonesia. Semua konten situs ini dirilis
-            di bawah{" "}
+            © {currentYear} {t.copyright}{" "}
             <a
               href="https://creativecommons.org/licenses/by-sa/4.0/"
               target="_blank"
               rel="noopener noreferrer"
               className="footer-cc-link"
             >
-              Lisensi Creative Commons Attribution-ShareAlike
+              {t.license}
             </a>{" "}
-            kecuali dinyatakan lain.
+            {t.licenseSuffix}
           </p>
         </div>
       </div>

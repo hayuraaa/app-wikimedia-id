@@ -4,6 +4,24 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Article, EventItem } from "@/app/page";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
+
+// Teks antarmuka (judul & lokasi acara dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    title: "Acara Mendatang",
+    empty: "Tidak ada acara mendatang saat ini.",
+    seeAll: "Lihat Semua →",
+    status: { berlangsung: "● Berlangsung", selesai: "Selesai", mendatang: "Mendatang" },
+  },
+  en: {
+    title: "Upcoming Events",
+    empty: "There are no upcoming events at the moment.",
+    seeAll: "See All →",
+    status: { berlangsung: "● Ongoing", selesai: "Past", mendatang: "Upcoming" },
+  },
+};
 
 function getEventStatus(ev: EventItem): "berlangsung" | "mendatang" | "selesai" {
   const now = new Date();
@@ -16,19 +34,20 @@ function getEventStatus(ev: EventItem): "berlangsung" | "mendatang" | "selesai" 
 
 const WIB = "Asia/Jakarta";
 
-function formatTanggal(mulai: string, selesai: string) {
+function formatTanggal(mulai: string, selesai: string, locale: Locale) {
+  const loc = dateLocale(locale);
   const tMulai = new Date(mulai);
   const tSelesai = new Date(selesai);
   const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric", timeZone: WIB };
-  const sameDay = tMulai.toLocaleDateString("id-ID", { timeZone: WIB }) === tSelesai.toLocaleDateString("id-ID", { timeZone: WIB });
-  if (sameDay) return tMulai.toLocaleDateString("id-ID", opts);
+  const sameDay = tMulai.toLocaleDateString(loc, { timeZone: WIB }) === tSelesai.toLocaleDateString(loc, { timeZone: WIB });
+  if (sameDay) return tMulai.toLocaleDateString(loc, opts);
   const sameMonth =
-    tMulai.toLocaleDateString("id-ID", { month: "numeric", year: "numeric", timeZone: WIB }) ===
-    tSelesai.toLocaleDateString("id-ID", { month: "numeric", year: "numeric", timeZone: WIB });
+    tMulai.toLocaleDateString(loc, { month: "numeric", year: "numeric", timeZone: WIB }) ===
+    tSelesai.toLocaleDateString(loc, { month: "numeric", year: "numeric", timeZone: WIB });
   if (sameMonth) {
-    return `${tMulai.toLocaleDateString("id-ID", { day: "numeric", timeZone: WIB })}–${tSelesai.toLocaleDateString("id-ID", opts)}`;
+    return `${tMulai.toLocaleDateString(loc, { day: "numeric", timeZone: WIB })}–${tSelesai.toLocaleDateString(loc, opts)}`;
   }
-  return `${tMulai.toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: WIB })} – ${tSelesai.toLocaleDateString("id-ID", opts)}`;
+  return `${tMulai.toLocaleDateString(loc, { day: "numeric", month: "short", timeZone: WIB })} – ${tSelesai.toLocaleDateString(loc, opts)}`;
 }
 
 export default function EventsSection({
@@ -39,6 +58,9 @@ export default function EventsSection({
   articles: Article[];
 }) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
+  const loc = dateLocale(locale);
 
   useEffect(() => {
     const articleImages = articles.filter((a) => a.featured_image).slice(0, 3);
@@ -56,7 +78,7 @@ export default function EventsSection({
 
       <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
         <div className="section-border-shimmer reveal" style={{ marginBottom: "40px", paddingBottom: "16px", borderBottom: "3px solid #0d0d0d" }}>
-          <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px" }}>Acara Mendatang</h2>
+          <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px" }}>{t.title}</h2>
         </div>
 
         <div className="events-grid" style={{ display: "grid", gridTemplateColumns: "1fr 480px", gap: "36px", alignItems: "center" }}>
@@ -71,7 +93,7 @@ export default function EventsSection({
               ))
             ) : events.length === 0 ? (
               <div style={{ padding: "40px 24px", textAlign: "center", color: "#6b6966 ", fontFamily: "var(--font-montserrat)", fontSize: "14px" }}>
-                Tidak ada acara mendatang saat ini.
+                {t.empty}
               </div>
             ) : (
               events.map((ev) => {
@@ -79,10 +101,10 @@ export default function EventsSection({
                 const borderColor = status === "berlangsung" ? "#16a34a" : status === "selesai" ? "#c5c3bf" : "#1a3a5c";
                 const badgeColor = status === "berlangsung" ? "#16a34a" : status === "selesai" ? "#6b6966 " : "#1e4d7b";
                 const badgeBg = status === "berlangsung" ? "rgba(22,163,74,0.08)" : status === "selesai" ? "rgba(0,0,0,0.05)" : "rgba(30,77,123,0.08)";
-                const badgeLabel = status === "berlangsung" ? "● Berlangsung" : status === "selesai" ? "Selesai" : "Mendatang";
+                const badgeLabel = t.status[status];
                 const dateColor = status === "berlangsung" ? "#16a34a" : status === "selesai" ? "#6b6966 " : "#1a3a5c";
                 return (
-                  <Link key={ev.id} href={`/acara/${ev.slug}`} style={{ textDecoration: "none" }}>
+                  <Link key={ev.id} href={href(`/acara/${ev.slug}`)} style={{ textDecoration: "none" }}>
                     <div className="event-card" style={{
                       backgroundColor: "#ffffff",
                       border: "1px solid #e5e2dd",
@@ -98,10 +120,10 @@ export default function EventsSection({
                       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = "none"; (e.currentTarget as HTMLElement).style.transform = "none"; }}>
                       <div style={{ flexShrink: 0, textAlign: "center", minWidth: "36px" }}>
                         <div style={{ fontSize: "18px", fontWeight: "700", color: dateColor, fontFamily: "var(--font-montserrat)", lineHeight: 1 }}>
-                          {new Date(ev.tanggal_mulai).toLocaleDateString("id-ID", { day: "numeric", timeZone: WIB })}
+                          {new Date(ev.tanggal_mulai).toLocaleDateString(loc, { day: "numeric", timeZone: WIB })}
                         </div>
                         <div style={{ fontSize: "9px", fontWeight: "600", color: "#6b6966 ", textTransform: "uppercase", letterSpacing: "0.06em", fontFamily: "var(--font-montserrat)", marginTop: "1px" }}>
-                          {new Date(ev.tanggal_mulai).toLocaleDateString("id-ID", { month: "short", timeZone: WIB })}
+                          {new Date(ev.tanggal_mulai).toLocaleDateString(loc, { month: "short", timeZone: WIB })}
                         </div>
                       </div>
                       <div style={{ width: "1px", backgroundColor: "#e5e2dd", flexShrink: 0, alignSelf: "stretch" }} />
@@ -117,7 +139,7 @@ export default function EventsSection({
                         </div>
                         <h3 style={{ fontSize: "14px", fontWeight: "600", color: status === "selesai" ? "#5c5a57" : "#0d0d0d", fontFamily: "var(--font-montserrat)", lineHeight: "1.35", margin: 0 }}>{ev.judul}</h3>
                         <p style={{ fontSize: "10px", color: "#6b6966 ", fontFamily: "var(--font-source-serif)", marginTop: "2px" }}>
-                          {formatTanggal(ev.tanggal_mulai, ev.tanggal_selesai)}
+                          {formatTanggal(ev.tanggal_mulai, ev.tanggal_selesai, locale)}
                         </p>
                       </div>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c5c3bf" strokeWidth="2" style={{ flexShrink: 0 }}><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -126,10 +148,10 @@ export default function EventsSection({
                 );
               })
             )}
-            <Link href="/acara" style={{ display: "inline-block", marginTop: "4px", fontSize: "14px", fontWeight: "600", color: "#1e4d7b", textDecoration: "none", fontFamily: "var(--font-montserrat)", letterSpacing: "0.04em" }}
+            <Link href={href("/acara")} style={{ display: "inline-block", marginTop: "4px", fontSize: "14px", fontWeight: "600", color: "#1e4d7b", textDecoration: "none", fontFamily: "var(--font-montserrat)", letterSpacing: "0.04em" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "#0C57A8")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "#1e4d7b")}>
-              Lihat Semua →
+              {t.seeAll}
             </Link>
           </div>
 

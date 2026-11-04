@@ -3,9 +3,17 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { WikiProject } from "@/app/page";
+import { useLocale } from "@/lib/useLocale";
+
+// Teks antarmuka (nama & deskripsi proyek dari API tidak diterjemahkan)
+const TEXT = {
+  id: { title: "Proyek Wikimedia", more: "Selengkapnya →" },
+  en: { title: "Wikimedia Projects", more: "Learn more →" },
+};
 
 export default function WikiSection({ wikiProjects }: { wikiProjects: WikiProject[] }) {
   const [activeWikiTab, setActiveWikiTab] = useState<number>(0);
+  const t = TEXT[useLocale().locale];
 
   return (
     <section className="section-dark" style={{ backgroundColor: "#034E9F", padding: "80px 24px", position: "relative", overflow: "hidden" }}>
@@ -16,13 +24,13 @@ export default function WikiSection({ wikiProjects }: { wikiProjects: WikiProjec
       <div className="reveal" style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
         <div className="section-border-shimmer reveal" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "40px", paddingBottom: "16px", borderBottom: "3px solid rgba(255,255,255,0.85)" }}>
           <div>
-            <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", fontWeight: "700", color: "#ffffff", fontFamily: "var(--font-montserrat)", marginTop: "4px" }}>Proyek Wikimedia</h2>
+            <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", fontWeight: "700", color: "#ffffff", fontFamily: "var(--font-montserrat)", marginTop: "4px" }}>{t.title}</h2>
           </div>
           <a href="https://id.wikimedia.org/wiki/Halaman_Utama" target="_blank" rel="noopener noreferrer"
             style={{ fontSize: "13px", fontWeight: "600", color: "rgba(255,255,255,0.65)", textDecoration: "none", fontFamily: "var(--font-montserrat)", letterSpacing: "0.04em", whiteSpace: "nowrap" }}
             onMouseEnter={(e) => (e.currentTarget.style.color = "#3b8ed4")}
             onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.65)")}>
-            Selengkapnya →
+            {t.more}
           </a>
         </div>
 

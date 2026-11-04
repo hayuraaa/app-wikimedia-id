@@ -1,7 +1,30 @@
+"use client";
+// Client component agar bisa membaca bahasa dari URL (/en/... → bahasa Inggris)
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { localeFromPath } from "@/lib/i18n";
+
+const TEXT = {
+  id: {
+    alt: "Ilustrasi halaman tidak ditemukan",
+    title: "Halaman ini tidak dapat ditemukan",
+    desc: "Tautan yang Anda tuju mungkin sudah pindah atau tidak lagi tersedia.",
+    back: "Kembali ke Beranda",
+    home: "/",
+  },
+  en: {
+    alt: "Page not found illustration",
+    title: "This page could not be found",
+    desc: "The link you followed may have moved or is no longer available.",
+    back: "Back to Home",
+    home: "/en",
+  },
+};
 
 export default function NotFound() {
+  const t = TEXT[localeFromPath(usePathname())];
   return (
     <div
       style={{
@@ -17,7 +40,7 @@ export default function NotFound() {
         <div style={{ position: "relative", width: "100%", maxWidth: "390px", aspectRatio: "2726 / 2884", margin: "0 auto 8px" }}>
           <Image
             src="/404WMID.png"
-            alt="Ilustrasi halaman tidak ditemukan"
+            alt={t.alt}
             fill
             sizes="(max-width: 480px) 75vw, 390px"
             style={{ objectFit: "contain" }}
@@ -35,7 +58,7 @@ export default function NotFound() {
             lineHeight: "1.3",
           }}
         >
-          Halaman ini tidak dapat ditemukan
+          {t.title}
         </h1>
 
         <p
@@ -47,11 +70,11 @@ export default function NotFound() {
             margin: "0 0 28px",
           }}
         >
-          Tautan yang Anda tuju mungkin sudah pindah atau tidak lagi tersedia.
+          {t.desc}
         </p>
 
         <Link
-          href="/"
+          href={t.home}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -68,7 +91,7 @@ export default function NotFound() {
             transition: "background 0.2s",
           }}
         >
-          Kembali ke Beranda
+          {t.back}
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>

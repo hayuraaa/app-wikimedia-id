@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -56,12 +58,12 @@ const TYPE_META: Record<
   },
 };
 
-const FILTERS: { key: ResultType; label: string }[] = [
-  { key: "semua",      label: "Semua" },
-  { key: "artikel",    label: "Artikel" },
-  { key: "acara",      label: "Acara" },
-  { key: "ruang-pers", label: "Siaran Pers" },
-  { key: "faq",        label: "FAQ" },
+const FILTERS: { key: ResultType }[] = [
+  { key: "semua" },
+  { key: "artikel" },
+  { key: "acara" },
+  { key: "ruang-pers" },
+  { key: "faq" },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -70,8 +72,60 @@ function stripHtml(html: string) {
   return html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 }
 
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+// Teks antarmuka per bahasa (hasil pencarian dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    type: { semua: "Semua", artikel: "Artikel", acara: "Acara", "ruang-pers": "Siaran Pers", faq: "FAQ" } as Record<ResultType, string>,
+    viewFaq: "Lihat di FAQ",
+    readMore: "Baca selengkapnya",
+    noResultsFor: (q: string) => `Tidak ada hasil untuk "${q}"`,
+    tryOther: "Coba gunakan kata kunci yang berbeda atau lebih umum.",
+    suggestions: ["Wikimedia", "Wikipedia", "Program", "Acara", "Berita"],
+    home: "Beranda",
+    crumb: "Pencarian",
+    resultsFor: "Hasil untuk",
+    title: "Cari Konten",
+    noneFound: "Tidak ada hasil ditemukan",
+    found: (n: number) => `${n} hasil ditemukan`,
+    pageOf: (c: number, l: number) => ` · Halaman ${c} dari ${l}`,
+    placeholder: "Cari artikel, acara, FAQ...",
+    filterType: "Filter Tipe",
+    backHome: "Kembali ke Beranda",
+    allResults: "Semua Hasil",
+    count: (n: number) => `${n} hasil`,
+    pageShort: (c: number, l: number) => ` · hal. ${c}/${l}`,
+    typeToSearch: "Ketik kata kunci di atas untuk mulai mencari.",
+    noFilterResults: "Tidak ada hasil untuk filter ini.",
+    showAll: "Tampilkan Semua",
+  },
+  en: {
+    type: { semua: "All", artikel: "Articles", acara: "Events", "ruang-pers": "Press Releases", faq: "FAQ" } as Record<ResultType, string>,
+    viewFaq: "View in FAQ",
+    readMore: "Read more",
+    noResultsFor: (q: string) => `No results for "${q}"`,
+    tryOther: "Try different or more general keywords. Most content is in Indonesian.",
+    suggestions: ["Wikimedia", "Wikipedia", "Program", "Acara", "Berita"],
+    home: "Home",
+    crumb: "Search",
+    resultsFor: "Results for",
+    title: "Search Content",
+    noneFound: "No results found",
+    found: (n: number) => `${n} result${n === 1 ? "" : "s"} found`,
+    pageOf: (c: number, l: number) => ` · Page ${c} of ${l}`,
+    placeholder: "Search articles, events, FAQ...",
+    filterType: "Filter by Type",
+    backHome: "Back to Home",
+    allResults: "All Results",
+    count: (n: number) => `${n} result${n === 1 ? "" : "s"}`,
+    pageShort: (c: number, l: number) => ` · p. ${c}/${l}`,
+    typeToSearch: "Type a keyword above to start searching.",
+    noFilterResults: "No results for this filter.",
+    showAll: "Show All",
+  },
+};
+
+function formatDate(d: string, locale: Locale) {
+  return new Date(d).toLocaleDateString(dateLocale(locale), { day: "numeric", month: "long", year: "numeric" });
 }
 
 function highlightText(text: string, query: string): React.ReactNode {
@@ -167,12 +221,14 @@ function ResultSkeleton() {
 // ─── Result Card ──────────────────────────────────────────────────────────────
 
 function ResultCard({ result, query }: { result: SearchResult; query: string }) {
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
   const m = TYPE_META[result.type];
   const excerpt = stripHtml(result.excerpt || "");
   const truncated = excerpt.length > 150 ? excerpt.slice(0, 150) + "…" : excerpt;
 
   return (
-    <Link href={m.href(result.slug)} style={{ textDecoration: "none", display: "block" }}>
+    <Link href={href(m.href(result.slug))} style={{ textDecoration: "none", display: "block" }}>
       <article
         style={{
           backgroundColor: "#fff", border: "1px solid #e5e2dd",
@@ -196,9 +252,9 @@ function ResultCard({ result, query }: { result: SearchResult; query: string }) 
               color: m.color, backgroundColor: m.bg, border: `1px solid ${m.border}`,
               padding: "2px 7px", borderRadius: "2px", fontFamily: "var(--font-montserrat)",
             }}>
-              {m.icon}{m.label}
+              {m.icon}{t.type[result.type]}
             </span>
-            {result.date && <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{formatDate(result.date)}</span>}
+            {result.date && <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{formatDate(result.date, locale)}</span>}
             {result.meta && <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>· {result.meta}</span>}
           </div>
           <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#0d0d0d", lineHeight: "1.45", fontFamily: "var(--font-montserrat)", margin: 0 }}>
@@ -211,7 +267,7 @@ function ResultCard({ result, query }: { result: SearchResult; query: string }) 
           )}
           <div style={{ display: "flex", alignItems: "center", gap: "5px", marginTop: "2px" }}>
             <span style={{ fontSize: "11px", fontWeight: "700", color: m.color, fontFamily: "var(--font-montserrat)" }}>
-              {result.type === "faq" ? "Lihat di FAQ" : "Baca selengkapnya"}
+              {result.type === "faq" ? t.viewFaq : t.readMore}
             </span>
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={m.color} strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </div>
@@ -224,18 +280,20 @@ function ResultCard({ result, query }: { result: SearchResult; query: string }) 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
 function EmptyState({ query }: { query: string }) {
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
   return (
     <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", padding: "56px 24px", textAlign: "center" }}>
       <div style={{ fontSize: "44px", marginBottom: "14px", opacity: 0.2 }}>🔍</div>
       <h3 style={{ fontSize: "17px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: "0 0 8px" }}>
-        Tidak ada hasil untuk "{query}"
+        {t.noResultsFor(query)}
       </h3>
       <p style={{ fontSize: "13px", color: "#6b6966", fontFamily: "var(--font-source-serif)", lineHeight: "1.7", marginBottom: "20px" }}>
-        Coba gunakan kata kunci yang berbeda atau lebih umum.
+        {t.tryOther}
       </p>
       <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap" }}>
-        {["Wikimedia", "Wikipedia", "Program", "Acara", "Berita"].map((s) => (
-          <Link key={s} href={`/cari?q=${s}`} style={{
+        {t.suggestions.map((s) => (
+          <Link key={s} href={href(`/cari?q=${s}`)} style={{
             padding: "5px 13px", backgroundColor: "#f8f7f5", border: "1px solid #e5e2dd",
             borderRadius: "100px", fontSize: "12px", color: "#5c5a57",
             fontFamily: "var(--font-montserrat)", textDecoration: "none", transition: "all 0.15s",
@@ -257,6 +315,8 @@ function SearchPageInner() {
   const searchParams = useSearchParams();
   const router       = useRouter();
   const initialQuery = searchParams.get("q") || "";
+  const { locale, href } = useLocale();
+  const t            = TEXT[locale];
 
   const [inputValue,   setInputValue]   = useState(initialQuery);
   const [activeQuery,  setActiveQuery]  = useState(initialQuery);
@@ -361,7 +421,7 @@ function SearchPageInner() {
     if (!q) return;
     setActiveQuery(q);
     setActiveFilter("semua");
-    router.push(`/cari?q=${encodeURIComponent(q)}`);
+    router.push(href(`/cari?q=${encodeURIComponent(q)}`));
   };
 
   return (
@@ -380,13 +440,13 @@ function SearchPageInner() {
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           {/* Breadcrumb */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-montserrat)" }}>Pencarian</span>
+            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-montserrat)" }}>{t.crumb}</span>
             {activeQuery && (
               <>
                 <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
@@ -399,16 +459,16 @@ function SearchPageInner() {
             <div>
               <h1 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "6px 0 0", lineHeight: "1.2" }}>
                 {activeQuery
-                  ? <>Hasil untuk <span style={{ color: "#3b8ed4" }}>"{activeQuery}"</span></>
-                  : "Cari Konten"}
+                  ? <>{t.resultsFor} <span style={{ color: "#3b8ed4" }}>"{activeQuery}"</span></>
+                  : t.title}
               </h1>
               {searched && !loading && (
                 <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", margin: "6px 0 0" }}>
                   {results.length === 0
-                    ? "Tidak ada hasil ditemukan"
-                    : `${results.length} hasil ditemukan`}
+                    ? t.noneFound
+                    : t.found(results.length)}
                   {results.length > 0 && totalPages > 1 && (
-                    <span> · Halaman {currentPage} dari {totalPages}</span>
+                    <span>{t.pageOf(currentPage, totalPages)}</span>
                   )}
                 </p>
               )}
@@ -417,7 +477,7 @@ function SearchPageInner() {
             {/* Search bar */}
             <div style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)" }}>
               <input
-                type="text" placeholder="Cari artikel, acara, FAQ..."
+                type="text" placeholder={t.placeholder}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
@@ -455,7 +515,7 @@ function SearchPageInner() {
                 <div style={{ height: "3px", background: "linear-gradient(90deg, #0C57A8, #1e4d7b)" }} />
                 <div style={{ padding: "14px 14px 10px" }}>
                   <p style={{ fontSize: "9px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#6b6966", fontFamily: "var(--font-montserrat)", margin: "0 0 10px" }}>
-                    Filter Tipe
+                    {t.filterType}
                   </p>
                   {FILTERS.map((f) => {
                     const isActive = activeFilter === f.key;
@@ -476,7 +536,7 @@ function SearchPageInner() {
                       >
                         <span style={{ fontSize: "13px", fontWeight: isActive ? "700" : "500", color: isActive ? (tm ? tm.color : "#0d0d0d") : "#3a3a3a", fontFamily: "var(--font-montserrat)", display: "flex", alignItems: "center", gap: "6px" }}>
                           {tm && <span style={{ color: tm.color }}>{tm.icon}</span>}
-                          {f.label}
+                          {t.type[f.key]}
                         </span>
                         {count > 0 && (
                           <span style={{ fontSize: "10px", fontWeight: "700", color: isActive ? (tm ? tm.color : "#0d0d0d") : "#6b6966", backgroundColor: isActive ? (tm ? tm.bg : "rgba(13,13,13,0.08)") : "#f0eeec", padding: "1px 7px", borderRadius: "100px", fontFamily: "var(--font-montserrat)" }}>
@@ -488,11 +548,11 @@ function SearchPageInner() {
                   })}
                 </div>
                 <div style={{ padding: "10px 14px", borderTop: "1px solid #f5f4f2" }}>
-                  <Link href="/" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)", textDecoration: "none", transition: "color 0.15s" }}
+                  <Link href={href("/")} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)", textDecoration: "none", transition: "color 0.15s" }}
                     onMouseEnter={(e) => (e.currentTarget.style.color = "#0C57A8")}
                     onMouseLeave={(e) => (e.currentTarget.style.color = "#6b6966")}>
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
-                    Kembali ke Beranda
+                    {t.backHome}
                   </Link>
                 </div>
               </div>
@@ -504,7 +564,7 @@ function SearchPageInner() {
               <div id="search-results-top" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "20px", paddingBottom: "12px", borderBottom: "3px solid #0d0d0d" }}>
                 <div>
                   <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>
-                    ◆ {activeFilter === "semua" ? "Semua Hasil" : TYPE_META[activeFilter as Exclude<ResultType, "semua">]?.label}
+                    ◆ {activeFilter === "semua" ? t.allResults : t.type[activeFilter]}
                   </span>
                   {activeQuery && (
                     <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: "4px 0 0" }}>
@@ -514,8 +574,8 @@ function SearchPageInner() {
                 </div>
                 {!loading && searched && filteredAll.length > 0 && (
                   <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
-                    {filteredAll.length} hasil
-                    {totalPages > 1 && ` · hal. ${currentPage}/${totalPages}`}
+                    {t.count(filteredAll.length)}
+                    {totalPages > 1 && t.pageShort(currentPage, totalPages)}
                   </span>
                 )}
               </div>
@@ -525,7 +585,7 @@ function SearchPageInner() {
                 <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", padding: "60px 24px", textAlign: "center" }}>
                   <div style={{ fontSize: "44px", marginBottom: "14px", opacity: 0.2 }}>🔍</div>
                   <p style={{ fontSize: "14px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-                    Ketik kata kunci di atas untuk mulai mencari.
+                    {t.typeToSearch}
                   </p>
                 </div>
               ) : loading ? (
@@ -535,11 +595,11 @@ function SearchPageInner() {
               ) : filteredAll.length === 0 ? (
                 <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", padding: "40px 24px", textAlign: "center" }}>
                   <p style={{ fontSize: "14px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-                    Tidak ada hasil untuk filter ini.
+                    {t.noFilterResults}
                   </p>
                   <button onClick={() => handleFilterChange("semua")}
                     style={{ marginTop: "12px", padding: "7px 18px", backgroundColor: "#0C57A8", color: "#fff", border: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
-                    Tampilkan Semua
+                    {t.showAll}
                   </button>
                 </div>
               ) : (

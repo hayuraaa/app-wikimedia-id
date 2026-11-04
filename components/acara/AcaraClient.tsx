@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { EventItem } from "@/app/acara/page";
+import { type Locale, dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -12,9 +14,77 @@ type ViewMode = "list" | "calendar";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const MONTHS_ID = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-const DAYS_ID = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
 const PER_PAGE = 15;
+
+// Teks antarmuka per bahasa (judul, lokasi, & deskripsi acara dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    months: ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],
+    days: ["Min","Sen","Sel","Rab","Kam","Jum","Sab"],
+    status: { semua: "Semua", berlangsung: "Berlangsung", mendatang: "Mendatang", selesai: "Selesai" },
+    jenis: { semua: "Semua", daring: "Daring", luring: "Luring", hybrid: "Gabungan" } as Record<string, string>,
+    eventsCount: (n: number) => `${n} acara`,
+    eventsThisMonth: (n: number) => `${n} acara bulan ini`,
+    noEventsIn: (m: string, y: number) => `Tidak ada acara di ${m} ${y}.`,
+    eventsIn: (m: string, y: number) => `Acara ${m} ${y}`,
+    more: (n: number) => `+${n} lagi`,
+    clickHint: "Klik tanggal untuk melihat detail acara",
+    close: "Tutup",
+    home: "Beranda",
+    crumb: "Acara",
+    title: "Acara & Kegiatan",
+    lead: "Seluruh kegiatan Wikimedia Indonesia — masa lalu, berlangsung, maupun mendatang.",
+    searchPlaceholder: "Cari acara...",
+    filter: "Filter",
+    filterActive: "· aktif",
+    reset: "Reset",
+    statusTitle: "Status",
+    typeTitle: "Jenis",
+    yearTitle: "Tahun",
+    monthTitle: "Bulan",
+    allYears: "Semua Tahun",
+    allMonths: "Semua Bulan",
+    resetFilter: "Reset Filter",
+    agenda: "◆ Agenda",
+    allEvents: "Semua Acara",
+    list: "List",
+    calendar: "Kalender",
+    noMatch: "Tidak ada acara yang sesuai filter.",
+  },
+  en: {
+    months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+    days: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+    status: { semua: "All", berlangsung: "Ongoing", mendatang: "Upcoming", selesai: "Past" },
+    jenis: { semua: "All", daring: "Online", luring: "In person", hybrid: "Hybrid" } as Record<string, string>,
+    eventsCount: (n: number) => `${n} event${n === 1 ? "" : "s"}`,
+    eventsThisMonth: (n: number) => `${n} event${n === 1 ? "" : "s"} this month`,
+    noEventsIn: (m: string, y: number) => `No events in ${m} ${y}.`,
+    eventsIn: (m: string, y: number) => `Events in ${m} ${y}`,
+    more: (n: number) => `+${n} more`,
+    clickHint: "Click a date to see event details",
+    close: "Close",
+    home: "Home",
+    crumb: "Events",
+    title: "Events & Activities",
+    lead: "All Wikimedia Indonesia activities — past, ongoing, and upcoming.",
+    searchPlaceholder: "Search events...",
+    filter: "Filter",
+    filterActive: "· active",
+    reset: "Reset",
+    statusTitle: "Status",
+    typeTitle: "Type",
+    yearTitle: "Year",
+    monthTitle: "Month",
+    allYears: "All Years",
+    allMonths: "All Months",
+    resetFilter: "Reset Filter",
+    agenda: "◆ Agenda",
+    allEvents: "All Events",
+    list: "List",
+    calendar: "Calendar",
+    noMatch: "No events match the filter.",
+  },
+};
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -37,29 +107,30 @@ const getStatus = (ev: EventItem): EventStatus => {
   return "mendatang";
 };
 
-const formatTanggal = (mulai: string, selesai: string) => {
+const formatTanggal = (mulai: string, selesai: string, locale: Locale) => {
+  const loc = dateLocale(locale);
   const tMulai = new Date(mulai);
   const tSelesai = new Date(selesai);
   const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", timeZone: WIB };
   const mpM = wibParts(mulai);
   const mpS = wibParts(selesai);
   const sameDay = mpM.year === mpS.year && mpM.month === mpS.month && mpM.date === mpS.date;
-  if (sameDay) return tMulai.toLocaleDateString("id-ID", opts);
+  if (sameDay) return tMulai.toLocaleDateString(loc, opts);
   if (mpM.month === mpS.month && mpM.year === mpS.year)
-    return `${mpM.date}–${tSelesai.toLocaleDateString("id-ID", opts)}`;
-  return `${tMulai.toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: WIB })} – ${tSelesai.toLocaleDateString("id-ID", opts)}`;
+    return `${mpM.date}–${tSelesai.toLocaleDateString(loc, opts)}`;
+  return `${tMulai.toLocaleDateString(loc, { day: "numeric", month: "short", timeZone: WIB })} – ${tSelesai.toLocaleDateString(loc, opts)}`;
 };
 
 const statusCfg = {
-  berlangsung: { label: "● Berlangsung", color: "#16a34a", bg: "rgba(22,163,74,0.1)",  border: "#16a34a" },
-  mendatang:   { label: "Mendatang",     color: "#1e4d7b", bg: "rgba(30,77,123,0.1)",  border: "#1e4d7b" },
-  selesai:     { label: "Selesai",       color: "#6b6966",  bg: "rgba(0,0,0,0.05)",     border: "#c5c3bf" },
+  berlangsung: { color: "#16a34a", bg: "rgba(22,163,74,0.1)",  border: "#16a34a" },
+  mendatang:   { color: "#1e4d7b", bg: "rgba(30,77,123,0.1)",  border: "#1e4d7b" },
+  selesai:     { color: "#6b6966",  bg: "rgba(0,0,0,0.05)",     border: "#c5c3bf" },
 };
 
-const jenisCfg: Record<string, { label: string; color: string }> = {
-  daring: { label: "Daring", color: "#2a6399" },
-  luring: { label: "Luring", color: "#784e14" },
-  hybrid: { label: "Gabungan", color: "#502878" },
+const jenisCfg: Record<string, { color: string }> = {
+  daring: { color: "#2a6399" },
+  luring: { color: "#784e14" },
+  hybrid: { color: "#502878" },
 };
 
 const normalizeUrl = (url: string) => {
@@ -72,13 +143,15 @@ const normalizeUrl = (url: string) => {
 
 function EventCard({ ev }: { ev: EventItem }) {
   const router = useRouter();
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
   const status = getStatus(ev);
   const cfg = statusCfg[status];
-  const jenis = jenisCfg[ev.jenis_acara] ?? { label: ev.jenis_acara, color: "#5c5a57" };
+  const jenis = { color: jenisCfg[ev.jenis_acara]?.color ?? "#5c5a57", label: t.jenis[ev.jenis_acara] ?? ev.jenis_acara };
   const mpMulai = wibParts(ev.tanggal_mulai);
 
   return (
-    <div onClick={() => router.push(`/acara/${ev.slug}`)} style={{ textDecoration: "none", display: "block", cursor: "pointer" }}>
+    <div onClick={() => router.push(href(`/acara/${ev.slug}`))} style={{ textDecoration: "none", display: "block", cursor: "pointer" }}>
       <div
         style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderLeft: `3px solid ${cfg.border}`, borderRadius: "4px", padding: "18px 22px", display: "flex", gap: "18px", alignItems: "flex-start", transition: "all 0.2s" }}
         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 20px rgba(0,0,0,0.08)"; (e.currentTarget as HTMLElement).style.transform = "translateX(4px)"; }}
@@ -86,13 +159,13 @@ function EventCard({ ev }: { ev: EventItem }) {
       >
         <div style={{ flexShrink: 0, textAlign: "center", width: "42px" }}>
           <div style={{ fontSize: "20px", fontWeight: "700", color: cfg.color, fontFamily: "var(--font-montserrat)", lineHeight: 1 }}>{mpMulai.date}</div>
-          <div style={{ fontSize: "9px", fontWeight: "700", color: "#6b6966", textTransform: "uppercase" as const, letterSpacing: "0.06em", fontFamily: "var(--font-montserrat)", marginTop: "2px" }}>{MONTHS_ID[mpMulai.month].slice(0, 3)}</div>
+          <div style={{ fontSize: "9px", fontWeight: "700", color: "#6b6966", textTransform: "uppercase" as const, letterSpacing: "0.06em", fontFamily: "var(--font-montserrat)", marginTop: "2px" }}>{t.months[mpMulai.month].slice(0, 3)}</div>
           <div style={{ fontSize: "9px", color: "#c5c3bf", fontFamily: "var(--font-montserrat)", marginTop: "1px" }}>{mpMulai.year}</div>
         </div>
         <div style={{ width: "1px", backgroundColor: "#e5e2dd", alignSelf: "stretch", flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" as const, marginBottom: "5px" }}>
-            <span style={{ fontSize: "9px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: cfg.color, backgroundColor: cfg.bg, padding: "2px 8px", borderRadius: "2px", fontFamily: "var(--font-montserrat)" }}>{cfg.label}</span>
+            <span style={{ fontSize: "9px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: cfg.color, backgroundColor: cfg.bg, padding: "2px 8px", borderRadius: "2px", fontFamily: "var(--font-montserrat)" }}>{status === "berlangsung" ? "● " : ""}{t.status[status]}</span>
             <span style={{ fontSize: "9px", fontWeight: "600", textTransform: "uppercase" as const, color: jenis.color, backgroundColor: `${jenis.color}18`, padding: "2px 8px", borderRadius: "2px", fontFamily: "var(--font-montserrat)" }}>{jenis.label}</span>
             <span style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "10px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>
               <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -100,7 +173,7 @@ function EventCard({ ev }: { ev: EventItem }) {
             </span>
           </div>
           <h3 style={{ fontSize: "14px", fontWeight: "600", color: status === "selesai" ? "#5c5a57" : "#0d0d0d", fontFamily: "var(--font-montserrat)", lineHeight: "1.4", margin: "0 0 3px" }}>{ev.judul}</h3>
-          <p style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: "0 0 6px" }}>{formatTanggal(ev.tanggal_mulai, ev.tanggal_selesai)}</p>
+          <p style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: "0 0 6px" }}>{formatTanggal(ev.tanggal_mulai, ev.tanggal_selesai, locale)}</p>
           <p style={{ fontSize: "14px", color: "#7a7874", fontFamily: "var(--font-source-serif)", lineHeight: "1.6", margin: 0, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }}>
             {ev.deskripsi.replace(/\n/g, " ").trim()}
           </p>
@@ -193,6 +266,7 @@ function Pagination({ current, total, onChange }: { current: number; total: numb
 // ─── Calendar View ────────────────────────────────────────────────────────────
 
 function CalendarView({ events }: { events: EventItem[] }) {
+  const t = TEXT[useLocale().locale];
   const today = new Date();
   const [calYear, setCalYear] = useState(today.getFullYear());
   const [calMonth, setCalMonth] = useState(today.getMonth());
@@ -308,15 +382,15 @@ function CalendarView({ events }: { events: EventItem[] }) {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: "15px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>{MONTHS_ID[calMonth]} {calYear}</div>
-              <div style={{ fontSize: "10px", color: "#6b6966", fontFamily: "var(--font-montserrat)", marginTop: "1px" }}>{monthEventCount} acara bulan ini</div>
+              <div style={{ fontSize: "15px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>{t.months[calMonth]} {calYear}</div>
+              <div style={{ fontSize: "10px", color: "#6b6966", fontFamily: "var(--font-montserrat)", marginTop: "1px" }}>{t.eventsThisMonth(monthEventCount)}</div>
             </div>
             <button onClick={nextMonth} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "36px", height: "36px", border: "1px solid #e5e2dd", borderRadius: "3px", background: "#fff", cursor: "pointer", color: "#3a3a3a" }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
             </button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", borderBottom: "1px solid #e5e2dd" }}>
-            {DAYS_ID.map((d, i) => (
+            {t.days.map((d, i) => (
               <div key={d} style={{ padding: "6px 2px", textAlign: "center", fontSize: "9px", fontWeight: "700", letterSpacing: "0.04em", textTransform: "uppercase" as const, color: i === 0 ? "#0C57A8" : "#6b6966", fontFamily: "var(--font-montserrat)" }}>{d}</div>
             ))}
           </div>
@@ -360,7 +434,7 @@ function CalendarView({ events }: { events: EventItem[] }) {
           {Object.entries(statusCfg).map(([key, cfg]) => (
             <div key={key} style={{ display: "flex", alignItems: "center", gap: "4px" }}>
               <div style={{ width: "7px", height: "7px", borderRadius: "50%", backgroundColor: cfg.border }} />
-              <span style={{ fontSize: "10px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>{cfg.label.replace("● ", "")}</span>
+              <span style={{ fontSize: "10px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>{t.status[key as keyof typeof t.status]}</span>
             </div>
           ))}
         </div>
@@ -368,8 +442,8 @@ function CalendarView({ events }: { events: EventItem[] }) {
         {selectedDay !== null && selectedEvents.length > 0 && (
           <div style={{ marginBottom: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px", paddingBottom: "8px", borderBottom: "2px solid #e5e2dd" }}>
-              <span style={{ fontSize: "14px", fontWeight: "700", color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{selectedDay} {MONTHS_ID[calMonth]} {calYear}</span>
-              <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>· {selectedEvents.length} acara</span>
+              <span style={{ fontSize: "14px", fontWeight: "700", color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{selectedDay} {t.months[calMonth]} {calYear}</span>
+              <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>· {t.eventsCount(selectedEvents.length)}</span>
               <button onClick={() => setSelectedDay(null)} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "#6b6966", padding: "4px", display: "flex" }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
@@ -382,13 +456,13 @@ function CalendarView({ events }: { events: EventItem[] }) {
 
         {selectedDay === null && monthEventCount === 0 && (
           <div style={{ padding: "24px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
-            <p style={{ fontSize: "13px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>Tidak ada acara di {MONTHS_ID[calMonth]} {calYear}.</p>
+            <p style={{ fontSize: "13px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>{t.noEventsIn(t.months[calMonth], calYear)}</p>
           </div>
         )}
         {selectedDay === null && monthEventCount > 0 && (
           <div>
             <div style={{ fontSize: "10px", fontWeight: "700", color: "#6b6966", letterSpacing: "0.08em", textTransform: "uppercase" as const, fontFamily: "var(--font-montserrat)", marginBottom: "8px" }}>
-              Acara {MONTHS_ID[calMonth]} {calYear}
+              {t.eventsIn(t.months[calMonth], calYear)}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               {monthEventsFlat.map((ev: EventItem) => <EventCard key={ev.id} ev={ev} />)}
@@ -410,8 +484,8 @@ function CalendarView({ events }: { events: EventItem[] }) {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: "16px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>{MONTHS_ID[calMonth]} {calYear}</div>
-            <div style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)", marginTop: "1px" }}>{monthEventCount} acara bulan ini</div>
+            <div style={{ fontSize: "16px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>{t.months[calMonth]} {calYear}</div>
+            <div style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)", marginTop: "1px" }}>{t.eventsThisMonth(monthEventCount)}</div>
           </div>
           <button onClick={nextMonth} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "32px", height: "32px", border: "1px solid #e5e2dd", borderRadius: "3px", background: "#fff", cursor: "pointer", transition: "all 0.15s", color: "#3a3a3a" }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#0C57A8"; (e.currentTarget as HTMLElement).style.color = "#0C57A8"; }}
@@ -421,7 +495,7 @@ function CalendarView({ events }: { events: EventItem[] }) {
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", borderBottom: "1px solid #e5e2dd" }}>
-          {DAYS_ID.map((d, i) => (
+          {t.days.map((d, i) => (
             <div key={d} style={{ padding: "8px 4px", textAlign: "center", fontSize: "10px", fontWeight: "700", letterSpacing: "0.05em", textTransform: "uppercase" as const, color: i === 0 ? "#0C57A8" : "#6b6966", fontFamily: "var(--font-montserrat)" }}>{d}</div>
           ))}
         </div>
@@ -478,7 +552,7 @@ function CalendarView({ events }: { events: EventItem[] }) {
 
                     {dayEvs.length > 2 && (
                       <div style={{ paddingLeft: "6px" }}>
-                        <span style={{ fontSize: "8px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>+{dayEvs.length - 2} lagi</span>
+                        <span style={{ fontSize: "8px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.more(dayEvs.length - 2)}</span>
                       </div>
                     )}
                   </div>
@@ -493,22 +567,22 @@ function CalendarView({ events }: { events: EventItem[] }) {
         {Object.entries(statusCfg).map(([key, cfg]) => (
           <div key={key} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
             <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: cfg.border }} />
-            <span style={{ fontSize: "11px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>{cfg.label.replace("● ", "")}</span>
+            <span style={{ fontSize: "11px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>{t.status[key as keyof typeof t.status]}</span>
           </div>
         ))}
         <div style={{ display: "flex", alignItems: "center", gap: "5px", marginLeft: "auto" }}>
-          <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>Klik tanggal untuk melihat detail acara</span>
+          <span style={{ fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.clickHint}</span>
         </div>
       </div>
 
       {selectedDay !== null && (
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px", paddingBottom: "10px", borderBottom: "2px solid #e5e2dd" }}>
-            <span style={{ fontSize: "15px", fontWeight: "700", color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{selectedDay} {MONTHS_ID[calMonth]} {calYear}</span>
-            <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>· {selectedEvents.length} acara</span>
+            <span style={{ fontSize: "15px", fontWeight: "700", color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{selectedDay} {t.months[calMonth]} {calYear}</span>
+            <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>· {t.eventsCount(selectedEvents.length)}</span>
             <button onClick={() => setSelectedDay(null)} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "#6b6966", display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", fontFamily: "var(--font-montserrat)" }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-              Tutup
+              {t.close}
             </button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -519,7 +593,7 @@ function CalendarView({ events }: { events: EventItem[] }) {
 
       {selectedDay === null && monthEventCount === 0 && (
         <div style={{ padding: "32px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
-          <p style={{ fontSize: "13px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>Tidak ada acara di {MONTHS_ID[calMonth]} {calYear}.</p>
+          <p style={{ fontSize: "13px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0 }}>{t.noEventsIn(t.months[calMonth], calYear)}</p>
         </div>
       )}
     </div>
@@ -529,6 +603,8 @@ function CalendarView({ events }: { events: EventItem[] }) {
 // ─── Main Client Component ────────────────────────────────────────────────────
 
 export default function AcaraClient({ initialEvents }: { initialEvents: EventItem[] }) {
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
   const [events] = useState<EventItem[]>(initialEvents);
   const [loading] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("calendar");
@@ -604,27 +680,27 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
 
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#f5c842", fontFamily: "var(--font-montserrat)" }}>Acara</span>
+            <span style={{ fontSize: "11px", color: "#f5c842", fontFamily: "var(--font-montserrat)" }}>{t.crumb}</span>
           </div>
 
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "20px" }}>
             <div>
               <h1 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "6px 0 0", lineHeight: "1.2" }}>
-                Acara & Kegiatan
+                {t.title}
               </h1>
               <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", margin: "6px 0 0" }}>
-                Seluruh kegiatan Wikimedia Indonesia — masa lalu, berlangsung, maupun mendatang.
+                {t.lead}
               </p>
             </div>
 
             <div className="hero-search-wrap" style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid rgba(245,200,66,0.25)", width: "100%", maxWidth: "320px" }}>
-              <input type="text" placeholder="Cari acara..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+              <input type="text" placeholder={t.searchPlaceholder} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 style={{ flex: 1, padding: "10px 14px", fontSize: "13px", backgroundColor: "rgba(255,255,255,0.06)", border: "none", color: "#fff", fontFamily: "var(--font-montserrat)", outline: "none", minWidth: 0 }} />
               <button onClick={handleSearch}
                 style={{ flexShrink: 0, padding: "10px 14px", backgroundColor: "#c8960a", border: "none", color: "#fff", cursor: "pointer", transition: "background 0.2s", display: "flex", alignItems: "center", justifyContent: "center" }}
@@ -647,35 +723,35 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
             <button onClick={() => setShowMobileFilter(v => !v)}
               style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", backgroundColor: (hasFilter || showMobileFilter) ? "#0C57A8" : "#fff", border: `1px solid ${hasFilter || showMobileFilter ? "#0C57A8" : "#e5e2dd"}`, borderRadius: "3px", color: (hasFilter || showMobileFilter) ? "#fff" : "#3a3a3a", fontSize: "12px", fontWeight: "600", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-              Filter {hasFilter ? "· aktif" : ""}
+              {t.filter} {hasFilter ? t.filterActive : ""}
             </button>
             {hasFilter && (
               <button onClick={resetFilter} style={{ display: "flex", alignItems: "center", gap: "4px", padding: "8px 12px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "3px", color: "#0C57A8", fontSize: "11px", fontWeight: "600", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                Reset
+                {t.reset}
               </button>
             )}
-            <span style={{ marginLeft: "auto", fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{filtered.length} acara</span>
+            <span style={{ marginLeft: "auto", fontSize: "11px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.eventsCount(filtered.length)}</span>
           </div>
 
           {/* Mobile filter drawer */}
           {showMobileFilter && (
             <div className="mobile-filter-drawer" style={{ display: "none", marginBottom: "14px", padding: "14px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", flexDirection: "column" as const, gap: "12px" }}>
               <div>
-                <div style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)", marginBottom: "6px" }}>Status</div>
+                <div style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)", marginBottom: "6px" }}>{t.statusTitle}</div>
                 <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "6px" }}>
                   {(["semua","mendatang","berlangsung","selesai"] as const).map((s) => {
-                    const labels: Record<string,string> = { semua:"Semua", mendatang:"Mendatang", berlangsung:"Berlangsung", selesai:"Selesai" };
+                    const labels: Record<string,string> = t.status;
                     const active = filterStatus === s;
                     return <button key={s} onClick={() => setFilterStatus(s)} style={{ padding: "5px 12px", borderRadius: "20px", border: `1px solid ${active ? "#0C57A8" : "#e5e2dd"}`, backgroundColor: active ? "#0C57A8" : "#fff", color: active ? "#fff" : "#3a3a3a", fontSize: "11px", fontWeight: "600", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>{labels[s]}</button>;
                   })}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)", marginBottom: "6px" }}>Jenis</div>
+                <div style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)", marginBottom: "6px" }}>{t.typeTitle}</div>
                 <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "6px" }}>
                   {(["semua","daring","luring","hybrid"] as const).map((j) => {
-                    const labels: Record<string,string> = { semua:"Semua", daring:"Daring", luring:"Luring", hybrid:"Gabungan" };
+                    const labels: Record<string,string> = t.jenis;
                     const active = filterJenis === j;
                     return <button key={j} onClick={() => setFilterJenis(j)} style={{ padding: "5px 12px", borderRadius: "20px", border: `1px solid ${active ? "#0C57A8" : "#e5e2dd"}`, backgroundColor: active ? "#0C57A8" : "#fff", color: active ? "#fff" : "#3a3a3a", fontSize: "11px", fontWeight: "600", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>{labels[j]}</button>;
                   })}
@@ -683,9 +759,9 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
               </div>
               {availableYears.length > 0 && (
                 <div>
-                  <div style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)", marginBottom: "6px" }}>Tahun</div>
+                  <div style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.07em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)", marginBottom: "6px" }}>{t.yearTitle}</div>
                   <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "6px" }}>
-                    <button onClick={() => { setFilterYear("semua"); setFilterMonth("semua"); }} style={{ padding: "5px 12px", borderRadius: "20px", border: `1px solid ${filterYear === "semua" ? "#0C57A8" : "#e5e2dd"}`, backgroundColor: filterYear === "semua" ? "#0C57A8" : "#fff", color: filterYear === "semua" ? "#fff" : "#3a3a3a", fontSize: "11px", fontWeight: "600", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>Semua</button>
+                    <button onClick={() => { setFilterYear("semua"); setFilterMonth("semua"); }} style={{ padding: "5px 12px", borderRadius: "20px", border: `1px solid ${filterYear === "semua" ? "#0C57A8" : "#e5e2dd"}`, backgroundColor: filterYear === "semua" ? "#0C57A8" : "#fff", color: filterYear === "semua" ? "#fff" : "#3a3a3a", fontSize: "11px", fontWeight: "600", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>{t.status.semua}</button>
                     {availableYears.map(y => {
                       const active = filterYear === y;
                       return <button key={y} onClick={() => { setFilterYear(y); setFilterMonth("semua"); }} style={{ padding: "5px 12px", borderRadius: "20px", border: `1px solid ${active ? "#0C57A8" : "#e5e2dd"}`, backgroundColor: active ? "#0C57A8" : "#fff", color: active ? "#fff" : "#3a3a3a", fontSize: "11px", fontWeight: "600", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>{y}</button>;
@@ -702,11 +778,11 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
             <aside style={{ position: "sticky", top: "88px", display: "flex", flexDirection: "column", gap: "14px" }}>
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                 <div style={{ padding: "11px 16px", borderBottom: "1px solid #e5e2dd" }}>
-                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Status</span>
+                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ {t.statusTitle}</span>
                 </div>
                 <div style={{ padding: "6px 0" }}>
                   {(["semua","mendatang","berlangsung","selesai"] as const).map((s) => {
-                    const labels: Record<string,string> = { semua:"Semua", mendatang:"Mendatang", berlangsung:"Berlangsung", selesai:"Selesai" };
+                    const labels: Record<string,string> = t.status;
                     const colors: Record<string,string> = { semua:"#0d0d0d", mendatang:"#1e4d7b", berlangsung:"#16a34a", selesai:"#6b6966" };
                     const active = filterStatus === s;
                     return (
@@ -727,11 +803,11 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
 
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                 <div style={{ padding: "11px 16px", borderBottom: "1px solid #e5e2dd" }}>
-                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Jenis</span>
+                  <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ {t.typeTitle}</span>
                 </div>
                 <div style={{ padding: "6px 0" }}>
                   {(["semua","daring","luring","hybrid"] as const).map((j) => {
-                    const labels: Record<string,string> = { semua:"Semua", daring:"Daring", luring:"Luring", hybrid:"Gabungan" };
+                    const labels: Record<string,string> = t.jenis;
                     const active = filterJenis === j;
                     return (
                       <button key={j} onClick={() => setFilterJenis(j)} style={sidebarBtn(active)}
@@ -747,11 +823,11 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
               {availableYears.length > 0 && (
                 <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                   <div style={{ padding: "11px 16px", borderBottom: "1px solid #e5e2dd" }}>
-                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Tahun</span>
+                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ {t.yearTitle}</span>
                   </div>
                   <div style={{ padding: "6px 0", maxHeight: "200px", overflowY: "auto" as const }}>
                     <button onClick={() => { setFilterYear("semua"); setFilterMonth("semua"); }} style={sidebarBtn(filterYear === "semua")}>
-                      <span style={{ fontSize: "12px", color: filterYear === "semua" ? "#0C57A8" : "#3a3a3a", fontFamily: "var(--font-montserrat)", fontWeight: filterYear === "semua" ? "700" : "500" }}>Semua Tahun</span>
+                      <span style={{ fontSize: "12px", color: filterYear === "semua" ? "#0C57A8" : "#3a3a3a", fontFamily: "var(--font-montserrat)", fontWeight: filterYear === "semua" ? "700" : "500" }}>{t.allYears}</span>
                     </button>
                     {availableYears.map((y) => (
                       <button key={y} onClick={() => { setFilterYear(y); setFilterMonth("semua"); }} style={sidebarBtn(filterYear === y)}>
@@ -768,13 +844,13 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
               {filterYear !== "semua" && (
                 <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
                   <div style={{ padding: "11px 16px", borderBottom: "1px solid #e5e2dd" }}>
-                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Bulan</span>
+                    <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ {t.monthTitle}</span>
                   </div>
                   <div style={{ padding: "6px 0" }}>
                     <button onClick={() => setFilterMonth("semua")} style={sidebarBtn(filterMonth === "semua")}>
-                      <span style={{ fontSize: "12px", color: filterMonth === "semua" ? "#0C57A8" : "#3a3a3a", fontFamily: "var(--font-montserrat)", fontWeight: filterMonth === "semua" ? "700" : "500" }}>Semua Bulan</span>
+                      <span style={{ fontSize: "12px", color: filterMonth === "semua" ? "#0C57A8" : "#3a3a3a", fontFamily: "var(--font-montserrat)", fontWeight: filterMonth === "semua" ? "700" : "500" }}>{t.allMonths}</span>
                     </button>
-                    {MONTHS_ID.map((m, idx) => {
+                    {t.months.map((m, idx) => {
                       const hasEvs = events.some((e) => { const mp = wibParts(e.tanggal_mulai); return mp.year === filterYear && mp.month === idx; });
                       if (!hasEvs) return null;
                       const active = filterMonth === idx;
@@ -794,7 +870,7 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
                   onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#0C57A8"; (e.currentTarget as HTMLElement).style.color = "#0C57A8"; }}
                   onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#e5e2dd"; (e.currentTarget as HTMLElement).style.color = "#3a3a3a"; }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                  Reset Filter
+                  {t.resetFilter}
                 </button>
               )}
             </aside>
@@ -803,13 +879,13 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", paddingBottom: "12px", borderBottom: "1px solid #e5e2dd", flexWrap: "wrap" as const, gap: "10px" }}>
                 <div>
-                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Agenda</span>
+                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.agenda}</span>
                   <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "2px", marginBottom: 0 }}>
-                    {filterYear !== "semua" ? `${filterMonth !== "semua" ? MONTHS_ID[filterMonth as number] + " " : ""}${filterYear}` : "Semua Acara"}
+                    {filterYear !== "semua" ? `${filterMonth !== "semua" ? t.months[filterMonth as number] + " " : ""}${filterYear}` : t.allEvents}
                   </h2>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{filtered.length} acara</span>
+                  <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.eventsCount(filtered.length)}</span>
                   <div style={{ display: "flex", border: "1px solid #e5e2dd", borderRadius: "3px", overflow: "hidden" }}>
                     {(["list","calendar"] as ViewMode[]).map((mode) => {
                       const active = viewMode === mode;
@@ -823,7 +899,7 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
                           ) : (
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                           )}
-                          <span className="toggle-btn-label">{mode === "list" ? "List" : "Kalender"}</span>
+                          <span className="toggle-btn-label">{mode === "list" ? t.list : t.calendar}</span>
                         </button>
                       );
                     })}
@@ -839,9 +915,9 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
                 <CalendarView events={filtered} />
               ) : filtered.length === 0 ? (
                 <div style={{ padding: "60px 24px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
-                  <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)" }}>Tidak ada acara yang sesuai filter.</p>
+                  <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)" }}>{t.noMatch}</p>
                   <button onClick={resetFilter} style={{ marginTop: "12px", padding: "8px 20px", borderRadius: "3px", border: "none", backgroundColor: "#0C57A8", color: "#fff", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
-                    Reset Filter
+                    {t.resetFilter}
                   </button>
                 </div>
               ) : (
@@ -851,11 +927,11 @@ export default function AcaraClient({ initialEvents }: { initialEvents: EventIte
                       <div key={`${year}-${month}`}>
                         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: "5px" }}>
-                            <span style={{ fontSize: "15px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>{MONTHS_ID[month]}</span>
+                            <span style={{ fontSize: "15px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>{t.months[month]}</span>
                             <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{year}</span>
                           </div>
                           <div style={{ flex: 1, height: "1px", backgroundColor: "#e5e2dd" }} />
-                          <span style={{ fontSize: "10px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{evs.length} acara</span>
+                          <span style={{ fontSize: "10px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.eventsCount(evs.length)}</span>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                           {evs.map((ev) => <EventCard key={ev.id} ev={ev} />)}

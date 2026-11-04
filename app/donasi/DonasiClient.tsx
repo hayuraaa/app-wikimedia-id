@@ -1,12 +1,64 @@
 "use client";
 
 import Link from "next/link";
+import type { Locale } from "@/lib/i18n";
 
 const DONASI_URL = "https://pay.doku.com/p-link/p/donasi-wmid";
 
+const TEXT = {
+  id: {
+    home: "Beranda",
+    homeHref: "/",
+    crumb: "Donasi",
+    title: "Dukung Pengetahuan Bebas",
+    lead: "Setiap donasi Anda membantu kami menyebarluaskan pengetahuan terbuka untuk seluruh masyarakat Indonesia.",
+    aboutTag: "◆ Tentang Wikimedia Indonesia",
+    aboutTitle: "Organisasi Nirlaba untuk Pengetahuan Bebas",
+    about1: "Wikimedia Indonesia adalah organisasi perkumpulan nirlaba yang bertujuan untuk membina pengetahuan pada umumnya, dan sumber terbuka pada khususnya, berbasis keanggotaan atas dasar kesukarelaan, kekeluargaan, dan kejujuran.",
+    about2: "Proyek kami ditujukan untuk menyebarluaskan materi-materi pengetahuan bersumber terbuka dalam bahasa Indonesia dan bahasa-bahasa lain yang dipertuturkan di Indonesia melalui partisipasi masyarakat.",
+    howTag: "◆ Cara Berdonasi",
+    howTitle: "Anda dapat memberikan donasi melalui tautan di bawah ini",
+    donateNow: "Donasi Sekarang",
+    ctaTitle: "Dukung kami membebaskan pengetahuan",
+    ctaDesc: "Donasi Anda akan digunakan untuk mendukung program-program Wikimedia Indonesia.",
+    warningTag: "⚠ Peringatan",
+    warning: "Jika Anda menerima pesan mencurigakan yang mengatasnamakan Wikimedia Indonesia, abaikan dan segera laporkan melalui email",
+    questionTitle: "Ada pertanyaan?",
+    questionHref: "/tentang#hubungi-kami",
+    questionBefore: "Kunjungi halaman",
+    questionLink: "Kontak Kami",
+    questionAfter: "dan isi formulir.",
+    tagline: "Bersama membebaskan pengetahuan",
+  },
+  en: {
+    home: "Home",
+    homeHref: "/en",
+    crumb: "Donate",
+    title: "Support Free Knowledge",
+    lead: "Every donation helps us spread open knowledge to people all across Indonesia.",
+    aboutTag: "◆ About Wikimedia Indonesia",
+    aboutTitle: "A Non-Profit for Free Knowledge",
+    about1: "Wikimedia Indonesia is a non-profit association that aims to foster knowledge in general, and open source in particular. It is membership-based and built on the values of volunteerism, community, and honesty.",
+    about2: "Our projects aim to spread open knowledge in Indonesian and other languages spoken in Indonesia through public participation.",
+    howTag: "◆ How to Donate",
+    howTitle: "You can make a donation through the link below",
+    donateNow: "Donate Now",
+    ctaTitle: "Help us set knowledge free",
+    ctaDesc: "Your donation will be used to support Wikimedia Indonesia's programs.",
+    warningTag: "⚠ Warning",
+    warning: "If you receive a suspicious message claiming to be from Wikimedia Indonesia, please ignore it and report it right away by email to",
+    questionTitle: "Have a question?",
+    questionHref: "/en/contact",
+    questionBefore: "Visit our",
+    questionLink: "Contact page",
+    questionAfter: "and fill out the form.",
+    tagline: "Setting knowledge free, together",
+  },
+};
+
 // ─── Ilustrasi SVG ────────────────────────────────────────────────────────────
 
-function DonasiIlustrasi() {
+function DonasiIlustrasi({ tagline }: { tagline: string }) {
   return (
     <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: "100%", height: "100%", maxHeight: "300px" }}>
       {/* Background circle */}
@@ -62,7 +114,7 @@ function DonasiIlustrasi() {
 
       {/* Tagline at bottom */}
       <text x="210" y="280" textAnchor="middle" fontSize="10" fill="#6b6966" fontFamily="sans-serif" letterSpacing="1">
-        Bersama membebaskan pengetahuan
+        {tagline}
       </text>
     </svg>
   );
@@ -70,7 +122,8 @@ function DonasiIlustrasi() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function DonasiPage() {
+export default function DonasiPage({ locale = "id" }: { locale?: Locale }) {
+  const t = TEXT[locale];
   return (
     <>
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
@@ -86,20 +139,20 @@ export default function DonasiPage() {
 
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={t.homeHref} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Donasi</span>
+            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{t.crumb}</span>
           </div>
 
           <h1 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "6px 0 10px", lineHeight: "1.2" }}>
-            Dukung Pengetahuan Bebas
+            {t.title}
           </h1>
           <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.5)", fontFamily: "var(--font-source-serif)", lineHeight: "1.7", margin: 0, maxWidth: "560px" }}>
-            Setiap donasi Anda membantu kami menyebarluaskan pengetahuan terbuka untuk seluruh masyarakat Indonesia.
+            {t.lead}
           </p>
         </div>
       </section>
@@ -116,24 +169,24 @@ export default function DonasiPage() {
 
               {/* Tentang */}
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderLeft: "4px solid #0C57A8", borderRadius: "4px", padding: "32px 36px" }}>
-                <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Tentang Wikimedia Indonesia</span>
+                <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.aboutTag}</span>
                 <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", margin: "10px 0 16px", lineHeight: "1.3" }}>
-                  Organisasi Nirlaba untuk Pengetahuan Bebas
+                  {t.aboutTitle}
                 </h2>
                 <p style={{ fontSize: "14px", color: "#3a3a3a", lineHeight: "1.85", fontFamily: "var(--font-source-serif)", margin: "0 0 14px" }}>
-                  Wikimedia Indonesia adalah organisasi perkumpulan nirlaba yang bertujuan untuk membina pengetahuan pada umumnya, dan sumber terbuka pada khususnya, berbasis keanggotaan atas dasar kesukarelaan, kekeluargaan, dan kejujuran.
+                  {t.about1}
                 </p>
                 <p style={{ fontSize: "14px", color: "#3a3a3a", lineHeight: "1.85", fontFamily: "var(--font-source-serif)", margin: 0 }}>
-                  Proyek kami ditujukan untuk menyebarluaskan materi-materi pengetahuan bersumber terbuka dalam bahasa Indonesia dan bahasa-bahasa lain yang dipertuturkan di Indonesia melalui partisipasi masyarakat.
+                  {t.about2}
                 </p>
               </div>
 
               {/* Cara Donasi */}
               <div>
                 <div style={{ paddingBottom: "10px", marginBottom: "16px", borderBottom: "1px solid #e5e2dd" }}>
-                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Cara Berdonasi</span>
+                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.howTag}</span>
                   <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "4px", marginBottom: 0 }}>
-                    Anda dapat memberikan donasi melalui tautan di bawah ini
+                    {t.howTitle}
                   </h2>
                 </div>
 
@@ -144,13 +197,13 @@ export default function DonasiPage() {
                   <div style={{ position: "relative", zIndex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b8ed4" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#3b8ed4", fontFamily: "var(--font-montserrat)", letterSpacing: "0.08em", textTransform: "uppercase" as const }}>Donasi Sekarang</span>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#3b8ed4", fontFamily: "var(--font-montserrat)", letterSpacing: "0.08em", textTransform: "uppercase" as const }}>{t.donateNow}</span>
                     </div>
                     <h3 style={{ fontSize: "1.2rem", fontWeight: "700", color: "#0d1117", fontFamily: "var(--font-montserrat)", margin: "0 0 8px", lineHeight: "1.3" }}>
-                      Dukung kami membebaskan pengetahuan
+                      {t.ctaTitle}
                     </h3>
                     <p style={{ fontSize: "13px", color: "rgba(0,0,0,0.55)", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.65" }}>
-                      Donasi Anda akan digunakan untuk mendukung program-program Wikimedia Indonesia.
+                      {t.ctaDesc}
                     </p>
                   </div>
                   <a href={DONASI_URL} target="_blank" rel="noopener noreferrer"
@@ -158,7 +211,7 @@ export default function DonasiPage() {
                     onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0a4a8f")}
                     onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0C57A8")}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                    Donasi Sekarang
+                    {t.donateNow}
                   </a>
                 </div>
               </div>
@@ -170,9 +223,9 @@ export default function DonasiPage() {
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#92400e" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#92400e", fontFamily: "var(--font-montserrat)", letterSpacing: "0.06em", textTransform: "uppercase" as const, display: "block", marginBottom: "5px" }}>⚠ Peringatan</span>
+                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#92400e", fontFamily: "var(--font-montserrat)", letterSpacing: "0.06em", textTransform: "uppercase" as const, display: "block", marginBottom: "5px" }}>{t.warningTag}</span>
                   <p style={{ fontSize: "13px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.7" }}>
-                    Jika Anda menerima pesan mencurigakan yang mengatasnamakan Wikimedia Indonesia, abaikan dan segera laporkan melalui email{" "}
+                    {t.warning}{" "}
                     <a href="mailto:info@wikimedia.or.id" style={{ color: "#0C57A8", fontWeight: "600", textDecoration: "underline", textUnderlineOffset: "2px" }}>info@wikimedia.or.id</a>.
                   </p>
                 </div>
@@ -185,7 +238,7 @@ export default function DonasiPage() {
 
               {/* Ilustrasi */}
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", padding: "24px 20px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <DonasiIlustrasi />
+                <DonasiIlustrasi tagline={t.tagline} />
               </div>
 
               {/* Tombol donasi */}
@@ -194,19 +247,19 @@ export default function DonasiPage() {
                 onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0a4a8f")}
                 onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#0C57A8")}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                Donasi Sekarang
+                {t.donateNow}
               </a>
 
               {/* Contact */}
-              <Link href="/tentang#hubungi-kami" style={{ padding: "16px 18px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", textDecoration: "none", display: "block", transition: "border-color 0.2s, box-shadow 0.2s" }}
+              <Link href={t.questionHref} style={{ padding: "16px 18px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", textDecoration: "none", display: "block", transition: "border-color 0.2s, box-shadow 0.2s" }}
                 onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#0C57A8"; e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.06)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#e5e2dd"; e.currentTarget.style.boxShadow = "none"; }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
-                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>Ada pertanyaan?</span>
+                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)" }}>{t.questionTitle}</span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0C57A8" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </div>
                 <p style={{ fontSize: "14px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.6" }}>
-                    Kunjungi halaman <span style={{ color: "#0C57A8", fontWeight: "600" }}>Kontak Kami</span> dan isi formulir.
+                    {t.questionBefore} <span style={{ color: "#0C57A8", fontWeight: "600" }}>{t.questionLink}</span> {t.questionAfter}
                 </p>
                 </Link>
 

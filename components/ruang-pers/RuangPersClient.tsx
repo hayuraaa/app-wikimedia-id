@@ -3,6 +3,44 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import type { PressRelease, Meta } from "@/app/ruang-pers/page";
+import { dateLocale } from "@/lib/i18n";
+import { useLocale } from "@/lib/useLocale";
+
+// Teks antarmuka per bahasa (judul & isi siaran pers dari API tidak diterjemahkan)
+const TEXT = {
+  id: {
+    home: "Beranda",
+    crumb: "Ruang Pers",
+    searchCrumb: (q: string) => `Pencarian: "${q}"`,
+    resultsTitle: (q: string) => `Hasil: "${q}"`,
+    title: "Siaran Pers",
+    count: (n: string) => `${n} siaran pers`,
+    pageOf: (c: number, l: number) => ` · Halaman ${c} dari ${l}`,
+    searchPlaceholder: "Cari siaran pers...",
+    activeFilter: "Filter aktif:",
+    latest: "◆ Terkini",
+    searchResults: "Hasil Pencarian",
+    all: "Semua Siaran Pers",
+    empty: "Tidak ada siaran pers ditemukan.",
+    showAll: "Tampilkan Semua",
+  },
+  en: {
+    home: "Home",
+    crumb: "Press Room",
+    searchCrumb: (q: string) => `Search: "${q}"`,
+    resultsTitle: (q: string) => `Results: "${q}"`,
+    title: "Press Releases",
+    count: (n: string) => `${n} press release${n === "1" ? "" : "s"}`,
+    pageOf: (c: number, l: number) => ` · Page ${c} of ${l}`,
+    searchPlaceholder: "Search press releases...",
+    activeFilter: "Active filter:",
+    latest: "◆ Latest",
+    searchResults: "Search Results",
+    all: "All Press Releases",
+    empty: "No press releases found.",
+    showAll: "Show All",
+  },
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -29,8 +67,10 @@ const BASE = "https://dashboard.wikimedia.or.id/api/v1";
 // ─── List Item ────────────────────────────────────────────────────────────────
 
 function PressReleaseItem({ pr }: { pr: PressRelease }) {
+  const { locale, href } = useLocale();
+  const loc = dateLocale(locale);
   return (
-    <Link href={`/ruang-pers/${pr.slug}`} style={{ textDecoration: "none", display: "block" }}>
+    <Link href={href(`/ruang-pers/${pr.slug}`)} style={{ textDecoration: "none", display: "block" }}>
       <article
         className="pers-item"
         style={{
@@ -46,10 +86,10 @@ function PressReleaseItem({ pr }: { pr: PressRelease }) {
         {/* Tanggal */}
         <div style={{ flexShrink: 0, width: "70px", textAlign: "center", paddingTop: "2px" }}>
           <div style={{ fontSize: "20px", fontWeight: "700", color: "#0C57A8", lineHeight: 1, fontFamily: "var(--font-montserrat)" }}>
-            {new Date(pr.published_at).toLocaleDateString("id-ID", { day: "numeric", timeZone: "Asia/Jakarta" })}
+            {new Date(pr.published_at).toLocaleDateString(loc, { day: "numeric", timeZone: "Asia/Jakarta" })}
           </div>
           <div style={{ fontSize: "10px", fontWeight: "600", color: "#a5a3a0", textTransform: "uppercase" as const, letterSpacing: "0.08em", fontFamily: "var(--font-montserrat)", marginTop: "2px" }}>
-            {new Date(pr.published_at).toLocaleDateString("id-ID", { month: "short", year: "numeric", timeZone: "Asia/Jakarta" })}
+            {new Date(pr.published_at).toLocaleDateString(loc, { month: "short", year: "numeric", timeZone: "Asia/Jakarta" })}
           </div>
         </div>
 
@@ -70,7 +110,7 @@ function PressReleaseItem({ pr }: { pr: PressRelease }) {
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", color: "#a5a3a0", fontFamily: "var(--font-montserrat)" }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              {pr.views.toLocaleString("id-ID")}
+              {pr.views.toLocaleString(loc)}
             </span>
           </div>
         </div>
@@ -179,6 +219,9 @@ export default function RuangPersClient({
   const [currentPage, setCurrentPage] = useState(1);
 
   const PER_PAGE = 9;
+  const { locale, href } = useLocale();
+  const t = TEXT[locale];
+  const loc = dateLocale(locale);
 
   const fetchData = useCallback(async (page: number, query: string) => {
     setLoading(true);
@@ -232,17 +275,17 @@ export default function RuangPersClient({
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 1 }}>
           {/* Breadcrumb */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
-            <Link href="/" style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
+            <Link href={href("/")} style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textDecoration: "none", fontFamily: "var(--font-montserrat)", transition: "color 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}>
-              Beranda
+              {t.home}
             </Link>
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Ruang Pers</span>
+            <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{t.crumb}</span>
             {searchQuery && (
               <>
                 <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
-                <span style={{ fontSize: "11px", color: "#f5c842", fontFamily: "var(--font-montserrat)" }}>Pencarian: "{searchQuery}"</span>
+                <span style={{ fontSize: "11px", color: "#f5c842", fontFamily: "var(--font-montserrat)" }}>{t.searchCrumb(searchQuery)}</span>
               </>
             )}
           </div>
@@ -250,11 +293,11 @@ export default function RuangPersClient({
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "20px" }}>
             <div>
               <h1 style={{ fontSize: "clamp(1.8rem, 3vw, 2.6rem)", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "6px 0 0", lineHeight: "1.2" }}>
-                {searchQuery ? `Hasil: "${searchQuery}"` : "Siaran Pers"}
+                {searchQuery ? t.resultsTitle(searchQuery) : t.title}
               </h1>
               {meta && (
                 <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.45)", fontFamily: "var(--font-source-serif)", margin: "6px 0 0" }}>
-                  {meta.total.toLocaleString("id-ID")} siaran pers{meta.last_page > 1 && ` · Halaman ${meta.current_page} dari ${meta.last_page}`}
+                  {t.count(meta.total.toLocaleString(loc))}{meta.last_page > 1 && t.pageOf(meta.current_page, meta.last_page)}
                 </p>
               )}
             </div>
@@ -262,7 +305,7 @@ export default function RuangPersClient({
             {/* Search */}
             <div style={{ display: "flex", borderRadius: "3px", overflow: "hidden", border: "1px solid rgba(245,200,66,0.25)" }}>
               <input
-                type="text" placeholder="Cari siaran pers..."
+                type="text" placeholder={t.searchPlaceholder}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -290,7 +333,7 @@ export default function RuangPersClient({
           {/* Filter chip */}
           {searchQuery && (
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-              <span style={{ fontSize: "12px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>Filter aktif:</span>
+              <span style={{ fontSize: "12px", color: "#5c5a57", fontFamily: "var(--font-montserrat)" }}>{t.activeFilter}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "3px 10px", backgroundColor: "rgba(12,87,168,0.1)", border: "1px solid rgba(12,87,168,0.25)", borderRadius: "100px", fontSize: "12px", fontWeight: "600", color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>
                 "{searchQuery}"
                 <button onClick={handleClearSearch} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "#0C57A8", display: "flex", alignItems: "center" }}>
@@ -303,12 +346,12 @@ export default function RuangPersClient({
           {/* Section header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "24px", paddingBottom: "12px", borderBottom: "3px solid #0d0d0d" }}>
             <div>
-              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>◆ Terkini</span>
+              <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)" }}>{t.latest}</span>
               <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#0d0d0d", fontFamily: "var(--font-montserrat)", marginTop: "2px", marginBottom: 0 }}>
-                {searchQuery ? "Hasil Pencarian" : "Semua Siaran Pers"}
+                {searchQuery ? t.searchResults : t.all}
               </h2>
             </div>
-            {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{meta.total.toLocaleString("id-ID")} siaran pers</span>}
+            {meta && <span style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)" }}>{t.count(meta.total.toLocaleString(loc))}</span>}
           </div>
 
           {loading ? (
@@ -318,9 +361,9 @@ export default function RuangPersClient({
           ) : pressReleases.length === 0 ? (
             <div style={{ padding: "60px 24px", textAlign: "center", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px" }}>
               <span style={{ fontSize: "40px", opacity: 0.2 }}>🔍</span>
-              <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>Tidak ada siaran pers ditemukan.</p>
+              <p style={{ fontSize: "15px", color: "#6b6966", fontFamily: "var(--font-source-serif)", marginTop: "12px" }}>{t.empty}</p>
               <button onClick={handleClearSearch} style={{ marginTop: "16px", padding: "8px 20px", backgroundColor: "#0C57A8", color: "#fff", border: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", cursor: "pointer" }}>
-                Tampilkan Semua
+                {t.showAll}
               </button>
             </div>
           ) : (
