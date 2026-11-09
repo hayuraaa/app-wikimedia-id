@@ -198,7 +198,7 @@ export default function DonasiPage() {
               </a>
 
               {/* Contact */}
-              <Link href="/tentang#hubungi-kami" style={{ padding: "16px 18px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", textDecoration: "none", display: "block", transition: "border-color 0.2s, box-shadow 0.2s" }}
+              <Link href="/kontak" style={{ padding: "16px 18px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", textDecoration: "none", display: "block", transition: "border-color 0.2s, box-shadow 0.2s" }}
                 onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#0C57A8"; e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.06)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#e5e2dd"; e.currentTarget.style.boxShadow = "none"; }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>

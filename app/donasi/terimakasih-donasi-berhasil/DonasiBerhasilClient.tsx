@@ -83,7 +83,7 @@ export default function DonasiBerhasilClient() {
             <p style={{ fontSize: "13px", color: "#6b6966", fontFamily: "var(--font-source-serif)", margin: "0 0 6px", lineHeight: "1.6" }}>
               Ada pertanyaan terkait donasi Anda?
             </p>
-            <Link href="/tentang#hubungi-kami" style={{ fontSize: "13px", color: "#0C57A8", fontWeight: "600", fontFamily: "var(--font-montserrat)", textDecoration: "underline", textUnderlineOffset: "2px" }}>
+            <Link href="/kontak" style={{ fontSize: "13px", color: "#0C57A8", fontWeight: "600", fontFamily: "var(--font-montserrat)", textDecoration: "underline", textUnderlineOffset: "2px" }}>
               Hubungi kami
             </Link>
           </div>
