@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { ArticleStatus, Paginated, WriterArticle, WriterUser } from "@/lib/writer/types";
 import { EDITABLE_STATUSES, STATUS_LABEL } from "@/lib/writer/types";
 import {
-  COLOR, alertStyle, buttonStyle, cardStyle, sectionStyle,
+  COLOR, alertStyle, blurStyle, buttonStyle, cardStyle, focusStyle, inputStyle, labelStyle, sectionStyle,
 } from "./styles";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -55,7 +55,7 @@ function LoginCard({ error }: { error: string | null }) {
       </a>
 
       <ol style={{ listStyle: "decimal", textAlign: "left", margin: "28px 0 0", padding: "20px 20px 4px 40px", backgroundColor: "#f8f7f5", borderRadius: "6px", fontSize: "13px", color: COLOR.muted, fontFamily: "var(--font-source-serif)", lineHeight: 1.7 }}>
-        <li style={{ marginBottom: "10px" }}>Masuk dan beri izin di halaman Meta-Wiki. Nama pengguna Wikimedia Anda akan tampil sebagai nama penulis.</li>
+        <li style={{ marginBottom: "10px" }}>Masuk dan beri izin di halaman Meta-Wiki. Nama pengguna Wikimedia Anda menjadi nama penulis awal, yang dapat diubah setelah masuk.</li>
         <li style={{ marginBottom: "10px" }}>Tulis artikel, lihat pratinjaunya, lalu simpan sebagai draft atau ajukan untuk ditinjau.</li>
         <li style={{ marginBottom: "10px" }}>Tim Wikimedia Indonesia meninjau artikel Anda. Hasilnya dikirim ke email Anda.</li>
       </ol>
@@ -253,9 +253,72 @@ function MyArticles() {
 
 // ─── Halaman ──────────────────────────────────────────────────────────────────
 
+// Nama yang tampil sebagai penulis bisa diubah; username Wikimedia selalu mengikuti akun di Meta
+function AuthorNameForm({ writer, onClose }: { writer: WriterUser; onClose: () => void }) {
+  const router = useRouter();
+  const currentName = writer.author?.name ?? "";
+  const [name, setName] = useState(currentName);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = name.trim();
+  const blocked = saving || trimmed.length < 3 || trimmed === currentName;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (blocked) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/writer/me/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok) {
+        onClose();
+        router.refresh();
+        return;
+      }
+      if (res.status === 401) router.refresh();
+      setError(json?.errors?.name?.[0] ?? json?.message ?? "Gagal menyimpan nama. Silakan coba lagi.");
+    } catch {
+      setError("Gagal menyimpan nama. Periksa koneksi internet Anda.");
+    }
+    setSaving(false);
+  };
+
+  return (
+    <form onSubmit={submit} className="writer-card" style={{ ...cardStyle, padding: "20px", marginBottom: "20px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+        <div>
+          <label htmlFor="writer-name" style={labelStyle}>Nama penulis</label>
+          <input id="writer-name" type="text" value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={100} autoComplete="name" autoFocus style={inputStyle}
+            onFocus={(e) => Object.assign(e.target.style, focusStyle)} onBlur={(e) => Object.assign(e.target.style, blurStyle)} />
+        </div>
+        <div>
+          <span style={labelStyle}>Username Wikimedia</span>
+          <div style={{ ...inputStyle, backgroundColor: "#f8f7f5", color: COLOR.muted, overflowWrap: "anywhere" }}>{writer.wiki_username}</div>
+        </div>
+      </div>
+      <p style={{ fontSize: "12px", color: COLOR.muted, fontFamily: "var(--font-montserrat)", lineHeight: 1.6, margin: "10px 0 0" }}>
+        Nama penulis tampil di semua artikel Anda, termasuk yang sudah terbit. Username Wikimedia tidak dapat diubah di sini.
+      </p>
+      {error && <div style={{ ...alertStyle("error"), marginTop: "12px" }}>{error}</div>}
+      <div style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
+        <button type="submit" disabled={blocked} style={{ ...buttonStyle("primary", blocked), padding: "8px 16px" }}>
+          {saving && <Spinner size={12} />} Simpan
+        </button>
+        <button type="button" onClick={onClose} disabled={saving} style={{ ...buttonStyle("ghost", saving), fontSize: "12px" }}>Batal</button>
+      </div>
+    </form>
+  );
+}
+
 function AccountBar({ writer }: { writer: WriterUser }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  const [editingName, setEditingName] = useState(false);
 
   const logout = async () => {
     setLeaving(true);
@@ -264,15 +327,23 @@ function AccountBar({ writer }: { writer: WriterUser }) {
   };
 
   return (
+    <>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", marginBottom: "20px" }}>
       <div style={{ fontSize: "13px", color: COLOR.muted, fontFamily: "var(--font-montserrat)" }}>
         Masuk sebagai <strong style={{ color: COLOR.text }}>{writer.author?.name}</strong>
         {writer.wiki_username && <span style={{ color: COLOR.subtle }}> · Wikimedia: {writer.wiki_username}</span>}
       </div>
-      <button onClick={logout} disabled={leaving} style={{ ...buttonStyle("ghost", leaving), fontSize: "12px" }}>
-        {leaving && <Spinner size={12} />} Keluar
-      </button>
+      <div style={{ display: "flex", gap: "4px" }}>
+        {writer.can_edit_name && !editingName && (
+          <button onClick={() => setEditingName(true)} style={{ ...buttonStyle("ghost"), fontSize: "12px", color: COLOR.primary }}>Ubah nama penulis</button>
+        )}
+        <button onClick={logout} disabled={leaving} style={{ ...buttonStyle("ghost", leaving), fontSize: "12px" }}>
+          {leaving && <Spinner size={12} />} Keluar
+        </button>
+      </div>
     </div>
+    {editingName && <AuthorNameForm writer={writer} onClose={() => setEditingName(false)} />}
+    </>
   );
 }
 

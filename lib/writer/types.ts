@@ -5,6 +5,8 @@ export type WriterUser = {
   wiki_username: string | null;
   email: string;
   needs_name: boolean;
+  /** Staf dashboard: false, nama dikelola admin */
+  can_edit_name: boolean;
   author: { id: number; name: string; slug: string } | null;
 };
 
