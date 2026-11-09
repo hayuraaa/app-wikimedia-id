@@ -15,9 +15,8 @@ function getPeriodeStatus() {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
-  const day = now.getDate();
 
-  const isDaftarOpen = (month === 1) || (month === 2 && day <= 28);
+  const isDaftarOpen = month === 12;
   const isPerpanjangOpen = month === 12;
 
   return { isDaftarOpen, isPerpanjangOpen, year };
@@ -38,12 +37,12 @@ function RegistrationCard() {
           Pendaftaran Anggota Baru
         </h3>
         <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", fontFamily: "var(--font-montserrat)", fontWeight: "600", margin: "0 0 10px" }}>
-          1 Januari – 28 Februari
+          1 – 31 Desember
         </p>
         <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-source-serif)", margin: "0 0 14px", lineHeight: "1.7" }}>
           {isDaftarOpen
-            ? `Pendaftaran anggota baru ${year} sedang dibuka! Segera daftarkan diri Anda sebelum 28 Februari ${year}.`
-            : `Pendaftaran anggota baru dibuka setiap tahun pada 1 Januari hingga 28 Februari. Pantau terus halaman ini.`}
+            ? `Pendaftaran anggota baru ${year} sedang dibuka! Segera daftarkan diri Anda sebelum 31 Desember ${year}.`
+            : `Pendaftaran anggota baru dibuka setiap tahun pada 1 hingga 31 Desember. Pantau terus halaman ini.`}
         </p>
         {isDaftarOpen ? (
           <a href={DAFTAR_URL} target="_blank" rel="noopener noreferrer"
@@ -86,9 +85,10 @@ function RegistrationCard() {
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
         ) : (
-          <p style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)", margin: 0 }}>
-            Tombol perpanjangan akan muncul saat periode dibuka.
-          </p>
+          <div style={{ display: "flex", alignItems: "center", gap: "7px", padding: "10px 16px", backgroundColor: "#f0eeec", borderRadius: "3px", fontSize: "12px", fontWeight: "600", fontFamily: "var(--font-montserrat)", color: "#6b6966", cursor: "not-allowed" }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Perpanjangan Belum Dibuka
+          </div>
         )}
       </div>
     </>
@@ -125,12 +125,12 @@ function PendaftaranPerpanjanganSection() {
             Pendaftaran Anggota Baru
           </h3>
           <p style={{ fontSize: "14px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: "0 0 4px", lineHeight: "1.75" }}>
-            Dibuka setiap tahun pada <strong>1 Januari – 28 Februari</strong>.
+            Dibuka setiap tahun pada <strong>1 – 31 Desember</strong>.
           </p>
           <p style={{ fontSize: "14px", color: isDaftarOpen ? "#0C57A8" : "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.75", fontWeight: isDaftarOpen ? "600" : "400" }}>
             {isDaftarOpen
-              ? `Pendaftaran anggota baru ${year} sedang berlangsung. Segera daftarkan diri Anda sebelum 28 Februari ${year}!`
-              : `Pendaftaran akan dibuka kembali pada 1 Januari ${year + 1}. Daftarkan surel Anda untuk mendapat pengingat.`}
+              ? `Pendaftaran anggota baru ${year} sedang berlangsung. Segera daftarkan diri Anda sebelum 31 Desember ${year}!`
+              : `Pendaftaran akan dibuka kembali pada 1 Desember ${year}. Daftarkan surel Anda untuk mendapat pengingat.`}
           </p>
         </div>
         {isDaftarOpen && (
