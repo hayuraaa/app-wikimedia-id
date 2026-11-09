@@ -323,6 +323,18 @@ function Sidebar({ popular, popularLoading, categories, activeCategory, onCatego
         <div style={{ position: "absolute", top: "-20px", right: "-20px", width: "80px", height: "80px", borderRadius: "50%", background: "radial-gradient(circle, rgba(12,87,168,0.25) 0%, transparent 70%)", pointerEvents: "none" }} />
         <h4 style={{ fontSize: "13px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "0 0 8px" }}>Tentang Rubrik</h4>
         <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)", lineHeight: "1.7", fontFamily: "var(--font-source-serif)", margin: "0 0 14px" }}>Kumpulan artikel dan berita terbaru seputar kegiatan, program, dan perkembangan Wikimedia Indonesia.</p>
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.14)", paddingTop: "14px", position: "relative" }}>
+          <h4 style={{ fontSize: "13px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", lineHeight: "1.5", margin: "0 0 6px" }}>Punya cerita seputar gerakan Wikimedia?</h4>
+          <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)", lineHeight: "1.7", fontFamily: "var(--font-source-serif)", margin: "0 0 14px" }}>Tulis artikel dan terbitkan di Rubrik Wikimedia Indonesia.</p>
+          <Link
+            href="/tulis-artikel"
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "7px 16px", borderRadius: "999px", backgroundColor: "#fff", color: "#1a3a5c", fontSize: "13px", fontWeight: "700", fontFamily: "var(--font-montserrat)", textDecoration: "none", transition: "background 0.2s" }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "#e8f4fb"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "#fff"; }}
+          >
+            Klik di sini <span aria-hidden>→</span>
+          </Link>
+        </div>
       </div>
     </aside>
   );
@@ -452,7 +464,7 @@ export default function RubrikClient({
             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span>
             <span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Rubrik</span>
             {categoryFromUrl && (<><span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span><span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>{formatCategory(categoryFromUrl)}</span></>)}
-            {queryFromUrl && (<><span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span><span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Pencarian: "{queryFromUrl}"</span></>)}
+            {queryFromUrl && (<><span style={{ fontSize: "11px", color: "rgba(255,255,255,0.25)", fontFamily: "var(--font-montserrat)" }}>/</span><span style={{ fontSize: "11px", color: "#3b8ed4", fontFamily: "var(--font-montserrat)" }}>Pencarian: &ldquo;{queryFromUrl}&rdquo;</span></>)}
           </div>
 
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "20px" }}>

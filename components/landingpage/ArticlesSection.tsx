@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/app/page";
+import TulisArtikelBanner from "@/components/landingpage/TulisArtikelBanner";
 
 function formatCategory(cat: string) {
   const connectors = new Set(["dan", "atau", "di", "ke", "dari", "untuk", "yang", "dengan"]);
@@ -131,6 +132,8 @@ export default function ArticlesSection({ articles }: { articles: Article[] }) {
             ))}
           </div>
         )}
+
+        <TulisArtikelBanner />
       </div>
     </section>
   );
