@@ -18,7 +18,7 @@ function getPeriodeStatus() {
   const day = now.getDate();
 
   const isDaftarOpen = (month === 1) || (month === 2 && day <= 28);
-  const isPerpanjangOpen = month === 11 || month === 12;
+  const isPerpanjangOpen = month === 12;
 
   return { isDaftarOpen, isPerpanjangOpen, year };
 }
@@ -70,12 +70,12 @@ function RegistrationCard() {
           Perpanjangan Keanggotaan
         </h3>
         <p style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)", fontWeight: "600", margin: "0 0 10px" }}>
-          1 November – 31 Desember
+          1 – 31 Desember
         </p>
         <p style={{ fontSize: "13px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: "0 0 12px", lineHeight: "1.7" }}>
           {isPerpanjangOpen
             ? `Perpanjangan keanggotaan ${year} sedang dibuka! Segera perpanjang sebelum 31 Desember ${year}.`
-            : `Perpanjangan keanggotaan dibuka setiap tahun pada 1 November hingga 31 Desember.`}
+            : `Perpanjangan keanggotaan dibuka setiap tahun pada 1 hingga 31 Desember.`}
         </p>
         {isPerpanjangOpen ? (
           <a href={PERPANJANG_URL} target="_blank" rel="noopener noreferrer"
@@ -165,12 +165,12 @@ function PendaftaranPerpanjanganSection() {
             Perpanjangan Keanggotaan
           </h3>
           <p style={{ fontSize: "14px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: "0 0 4px", lineHeight: "1.75" }}>
-            Dibuka setiap tahun pada <strong>1 November – 31 Desember</strong>.
+            Dibuka setiap tahun pada <strong>1 – 31 Desember</strong>.
           </p>
           <p style={{ fontSize: "14px", color: isPerpanjangOpen ? "#92400e" : "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.75", fontWeight: isPerpanjangOpen ? "600" : "400" }}>
             {isPerpanjangOpen
               ? `Perpanjangan keanggotaan ${year} sedang berlangsung. Segera perpanjang sebelum 31 Desember ${year}!`
-              : `Perpanjangan akan dibuka kembali pada 1 November ${year}. Keanggotaan aktif berlaku hingga 31 Desember setiap tahunnya.`}
+              : `Perpanjangan akan dibuka kembali pada 1 Desember ${year}. Keanggotaan aktif berlaku hingga 31 Desember setiap tahunnya.`}
           </p>
         </div>
         {isPerpanjangOpen && (
