@@ -5,8 +5,8 @@ import Link from "next/link";
 
 const BASE = "https://dashboard.wikimedia.or.id/api/v1";
 
-const DAFTAR_URL = "https://wmid.info/anggotabaru2026/";
-const PERPANJANG_URL = "http://wmid.info/perpanjanganggota2026/";
+const DAFTAR_URL = "https://wmid.info/anggotabaru2027";
+const PERPANJANG_URL = "https://wmid.info/perpanjanganggota2027";
 
 
 // ─── Logika Periode ───────────────────────────────────────────────────────────
@@ -377,8 +377,8 @@ export default function MenjadiAnggotaPage() {
                   {[
                     { label: "Usia Minimal", value: "17 tahun" },
                     { label: "Hak Suara", value: "≥ 21 tahun" },
-                    { label: "Periode Daftar", value: "Jan – Feb" },
-                    { label: "Periode Perpanjang", value: "Nov – Des" },
+                    { label: "Periode Daftar", value: "Desember" },
+                    { label: "Periode Perpanjang", value: "Desember" },
                     { label: "Masa Berlaku", value: "1 tahun" },
                   ].map((row, i) => (
                     <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", ...(i > 0 ? { borderTop: "1px solid #f0eeec" } : {}) }}>

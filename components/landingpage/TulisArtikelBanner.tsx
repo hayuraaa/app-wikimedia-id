@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 // Banner ajakan menulis untuk Rubrik Wikimedia, tampil di bawah daftar artikel beranda.
-// Gayanya mengikuti components/Wikidata14Banner.tsx.
+// Gayanya mengikuti components/AnggotaBanner.tsx.
 
 export default function TulisArtikelBanner() {
   return (
