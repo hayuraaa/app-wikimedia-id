@@ -207,7 +207,7 @@ export default function MenjadiAnggotaPage() {
             Menjadi Anggota
           </h1>
           <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.55)", fontFamily: "var(--font-source-serif)", margin: "8px 0 0", lineHeight: "1.7" }}>
-            Bergabunglah dengan komunitas sukarelawan yang berdedikasi membebaskan pengetahuan untuk seluruh masyarakat Indonesia.
+            Bergabunglah dengan kami dalam membebaskan pengetahuan di Indonesia.
           </p>
         </div>
       </section>
