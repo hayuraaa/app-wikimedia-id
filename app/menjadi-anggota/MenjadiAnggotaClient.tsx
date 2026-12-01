@@ -19,86 +19,16 @@ function getPeriodeStatus() {
   const isDaftarOpen = month === 12;
   const isPerpanjangOpen = month === 12;
 
-  return { isDaftarOpen, isPerpanjangOpen, year };
-}
+  // Pendaftaran & perpanjangan di bulan Desember untuk keanggotaan tahun berikutnya
+  const memberYear = year + 1;
 
-// ─── Registration Card ────────────────────────────────────────────────────────
-
-function RegistrationCard() {
-  const { isDaftarOpen, isPerpanjangOpen, year } = getPeriodeStatus();
-
-  return (
-    <>
-      {/* Pendaftaran */}
-      <div style={{ backgroundColor: "#0C57A8", borderRadius: "4px", padding: "20px", position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", top: "-20px", right: "-20px", width: "100px", height: "100px", borderRadius: "50%", background: "radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "rgba(255,255,255,0.6)", fontFamily: "var(--font-montserrat)" }}>◆ Pendaftaran Baru</span>
-        <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#fff", fontFamily: "var(--font-montserrat)", margin: "8px 0 6px", lineHeight: "1.3" }}>
-          Pendaftaran Anggota Baru
-        </h3>
-        <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", fontFamily: "var(--font-montserrat)", fontWeight: "600", margin: "0 0 10px" }}>
-          1 – 31 Desember
-        </p>
-        <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)", fontFamily: "var(--font-source-serif)", margin: "0 0 14px", lineHeight: "1.7" }}>
-          {isDaftarOpen
-            ? `Pendaftaran anggota baru ${year} sedang dibuka! Segera daftarkan diri Anda sebelum 31 Desember ${year}.`
-            : `Pendaftaran anggota baru dibuka setiap tahun pada 1 hingga 31 Desember. Pantau terus halaman ini.`}
-        </p>
-        {isDaftarOpen ? (
-          <a href={DAFTAR_URL} target="_blank" rel="noopener noreferrer"
-            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px 16px", backgroundColor: "#fff", color: "#0C57A8", textDecoration: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", letterSpacing: "0.04em", transition: "background 0.2s" }}
-            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#e8f0fb")}
-            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#fff")}>
-            Daftar Sekarang
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-        ) : (
-          <div style={{ display: "flex", alignItems: "center", gap: "7px", padding: "10px 16px", backgroundColor: "rgba(255,255,255,0.1)", borderRadius: "3px", fontSize: "12px", fontWeight: "600", fontFamily: "var(--font-montserrat)", color: "rgba(255,255,255,0.4)", cursor: "not-allowed" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            Pendaftaran Belum Dibuka
-          </div>
-        )}
-      </div>
-
-      {/* Perpanjangan */}
-      <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", padding: "18px 20px" }}>
-        <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: isPerpanjangOpen ? "#92400e" : "#6b6966", fontFamily: "var(--font-montserrat)" }}>
-          {isPerpanjangOpen ? "⚠ Perpanjangan" : "◆ Perpanjangan"}
-        </span>
-        <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#0d1117", fontFamily: "var(--font-montserrat)", margin: "8px 0 6px", lineHeight: "1.3" }}>
-          Perpanjangan Keanggotaan
-        </h3>
-        <p style={{ fontSize: "12px", color: "#6b6966", fontFamily: "var(--font-montserrat)", fontWeight: "600", margin: "0 0 10px" }}>
-          1 – 31 Desember
-        </p>
-        <p style={{ fontSize: "13px", color: "#5c5a57", fontFamily: "var(--font-source-serif)", margin: "0 0 12px", lineHeight: "1.7" }}>
-          {isPerpanjangOpen
-            ? `Perpanjangan keanggotaan ${year} sedang dibuka! Segera perpanjang sebelum 31 Desember ${year}.`
-            : `Perpanjangan keanggotaan dibuka setiap tahun pada 1 hingga 31 Desember.`}
-        </p>
-        {isPerpanjangOpen ? (
-          <a href={PERPANJANG_URL} target="_blank" rel="noopener noreferrer"
-            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", padding: "10px 16px", backgroundColor: "#f59e0b", color: "#fff", textDecoration: "none", borderRadius: "3px", fontSize: "12px", fontWeight: "700", fontFamily: "var(--font-montserrat)", letterSpacing: "0.04em", transition: "background 0.2s" }}
-            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#d97706")}
-            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.backgroundColor = "#f59e0b")}>
-            Perpanjang Sekarang
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-        ) : (
-          <div style={{ display: "flex", alignItems: "center", gap: "7px", padding: "10px 16px", backgroundColor: "#f0eeec", borderRadius: "3px", fontSize: "12px", fontWeight: "600", fontFamily: "var(--font-montserrat)", color: "#6b6966", cursor: "not-allowed" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            Perpanjangan Belum Dibuka
-          </div>
-        )}
-      </div>
-    </>
-  );
+  return { isDaftarOpen, isPerpanjangOpen, year, memberYear };
 }
 
 // ─── Pendaftaran & Perpanjangan Section ──────────────────────────────────────
 
 function PendaftaranPerpanjanganSection() {
-  const { isDaftarOpen, isPerpanjangOpen, year } = getPeriodeStatus();
+  const { isDaftarOpen, isPerpanjangOpen, year, memberYear } = getPeriodeStatus();
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -111,16 +41,6 @@ function PendaftaranPerpanjanganSection() {
         display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap" as const,
       }}>
         <div style={{ flex: 1, minWidth: "200px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-            <span style={{
-              fontSize: "10px", fontWeight: "700", padding: "2px 8px", borderRadius: "100px",
-              fontFamily: "var(--font-montserrat)", letterSpacing: "0.05em", textTransform: "uppercase" as const,
-              backgroundColor: isDaftarOpen ? "rgba(12,87,168,0.08)" : "#f0eeec",
-              color: isDaftarOpen ? "#0C57A8" : "#6b6966",
-            }}>
-              {isDaftarOpen ? `● Dibuka — ${year}` : "Belum Dibuka"}
-            </span>
-          </div>
           <h3 style={{ fontSize: "15px", fontWeight: "700", color: "#0d1117", fontFamily: "var(--font-montserrat)", margin: "0 0 6px" }}>
             Pendaftaran Anggota Baru
           </h3>
@@ -129,7 +49,7 @@ function PendaftaranPerpanjanganSection() {
           </p>
           <p style={{ fontSize: "14px", color: isDaftarOpen ? "#0C57A8" : "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.75", fontWeight: isDaftarOpen ? "600" : "400" }}>
             {isDaftarOpen
-              ? `Pendaftaran anggota baru ${year} sedang berlangsung. Segera daftarkan diri Anda sebelum 31 Desember ${year}!`
+              ? `Pendaftaran anggota baru ${memberYear} sedang berlangsung. Segera daftarkan diri Anda paling lambat 31 Desember ${year}!`
               : `Pendaftaran akan dibuka kembali pada 1 Desember ${year}. Daftarkan surel Anda untuk mendapat pengingat.`}
           </p>
         </div>
@@ -151,16 +71,6 @@ function PendaftaranPerpanjanganSection() {
         display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap" as const,
       }}>
         <div style={{ flex: 1, minWidth: "200px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-            <span style={{
-              fontSize: "10px", fontWeight: "700", padding: "2px 8px", borderRadius: "100px",
-              fontFamily: "var(--font-montserrat)", letterSpacing: "0.05em", textTransform: "uppercase" as const,
-              backgroundColor: isPerpanjangOpen ? "rgba(245,158,11,0.1)" : "#f0eeec",
-              color: isPerpanjangOpen ? "#92400e" : "#6b6966",
-            }}>
-              {isPerpanjangOpen ? `● Dibuka — ${year}` : "Belum Dibuka"}
-            </span>
-          </div>
           <h3 style={{ fontSize: "15px", fontWeight: "700", color: "#0d1117", fontFamily: "var(--font-montserrat)", margin: "0 0 6px" }}>
             Perpanjangan Keanggotaan
           </h3>
@@ -169,7 +79,7 @@ function PendaftaranPerpanjanganSection() {
           </p>
           <p style={{ fontSize: "14px", color: isPerpanjangOpen ? "#92400e" : "#6b6966", fontFamily: "var(--font-source-serif)", margin: 0, lineHeight: "1.75", fontWeight: isPerpanjangOpen ? "600" : "400" }}>
             {isPerpanjangOpen
-              ? `Perpanjangan keanggotaan ${year} sedang berlangsung. Segera perpanjang sebelum 31 Desember ${year}!`
+              ? `Perpanjangan keanggotaan ${memberYear} sedang berlangsung. Segera perpanjang paling lambat 31 Desember ${year}!`
               : `Perpanjangan akan dibuka kembali pada 1 Desember ${year}. Keanggotaan aktif berlaku hingga 31 Desember setiap tahunnya.`}
           </p>
         </div>
@@ -267,6 +177,8 @@ function SubscribeForm() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function MenjadiAnggotaPage() {
+  const { isDaftarOpen } = getPeriodeStatus();
+
   return (
     <>
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
@@ -368,8 +280,6 @@ export default function MenjadiAnggotaPage() {
 
             {/* ── Sidebar ── */}
             <div className="anggota-sidebar" style={{ position: "sticky", top: "88px", display: "flex", flexDirection: "column", gap: "14px" }}>
-              <RegistrationCard />
-
               {/* Ringkasan */}
               <div style={{ backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", padding: "16px 18px" }}>
                 <span style={{ fontSize: "10px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#0C57A8", fontFamily: "var(--font-montserrat)", display: "block", marginBottom: "12px" }}>◆ Ringkasan</span>
@@ -378,7 +288,6 @@ export default function MenjadiAnggotaPage() {
                     { label: "Usia Minimal", value: "17 tahun" },
                     { label: "Hak Suara", value: "≥ 21 tahun" },
                     { label: "Periode Daftar", value: "Desember" },
-                    { label: "Periode Perpanjang", value: "Desember" },
                     { label: "Masa Berlaku", value: "1 tahun" },
                   ].map((row, i) => (
                     <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", ...(i > 0 ? { borderTop: "1px solid #f0eeec" } : {}) }}>
@@ -391,7 +300,8 @@ export default function MenjadiAnggotaPage() {
             </div>
           </div>
 
-          {/* ── Subscribe ── */}
+          {/* ── Subscribe (hanya saat pendaftaran belum dibuka) ── */}
+          {!isDaftarOpen && (
           <div style={{ marginTop: "40px", backgroundColor: "#fff", border: "1px solid #e5e2dd", borderRadius: "4px", overflow: "hidden" }}>
             <div className="subscribe-layout" style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
               <div style={{ padding: "36px 40px", borderRight: "1px solid #e5e2dd" }}>
@@ -407,6 +317,7 @@ export default function MenjadiAnggotaPage() {
               </div>
             </div>
           </div>
+          )}
 
         </div>
       </section>
