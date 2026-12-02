@@ -10,10 +10,8 @@ function sameSecret(a: string, b: string) {
 
 export async function POST(req: NextRequest) {
   const expected = process.env.REVALIDATE_SECRET ?? "";
-  // Kunci dikirim lewat header X-Revalidate-Secret agar tidak tercatat di log URL.
-  // ?secret= masih diterima sementara, sampai dashboard selesai dideploy.
-  const secret =
-    req.headers.get("x-revalidate-secret") ?? req.nextUrl.searchParams.get("secret") ?? "";
+  // Kunci hanya lewat header X-Revalidate-Secret; ?secret= di URL tercatat di log
+  const secret = req.headers.get("x-revalidate-secret") ?? "";
 
   if (expected === "" || !sameSecret(secret, expected)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
