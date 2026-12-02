@@ -49,7 +49,8 @@ for _ in $(seq 1 30); do
 done
 
 echo "→ revalidate semua halaman"
-curl -fsS -X POST "$SITE_URL/api/revalidate?secret=$REVALIDATE_SECRET" \
+curl -fsS -X POST "$SITE_URL/api/revalidate" \
+  -H "X-Revalidate-Secret: $REVALIDATE_SECRET" \
   -H "Content-Type: application/json" -d '{"all":true}'
 echo
 
