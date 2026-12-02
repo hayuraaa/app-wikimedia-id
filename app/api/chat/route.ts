@@ -179,7 +179,11 @@ async function runTool(name: string, argsJson: string): Promise<string> {
 function sendLog(question: string, answer: string, model: string, responseTimeMs: number): void {
   fetch("https://dashboard.wikimedia.or.id/api/external/chat-logs", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      // Harus sama dengan CHATBOT_LOG_KEY di .env dashboard-wmid
+      "X-Chatbot-Log-Key": process.env.CHATBOT_LOG_KEY ?? "",
+    },
     body: JSON.stringify({
       question,
       answer,
